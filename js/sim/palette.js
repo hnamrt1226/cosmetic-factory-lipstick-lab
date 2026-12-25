@@ -8,7 +8,7 @@ import{analyse,newFormula}from'../core/formula.js';
 export const PART=6000; // thickness·cells in one "phần"
 /** Mixing speed. Tuned so a normal heap is marbled after two passes and even after four to six (tests/feel.mjs). */
 export const KNEAD={base:.4,grow:1.1,cross:2.4};
-const TILE=32;
+const TILE=32,NB=[-1,0,1,0,0,-1,0,1,-1,-1,1,-1,-1,1,1,1,-2,0,2,0,0,-2,0,2,-2,-1,2,-1,-2,1,2,1,-1,-2,1,-2,-1,2,1,2];
 export class Palette{
   constructor(W=384,H=288){this.W=W;this.H=H;const n=W*H;this.n=n;this.h=new Float32Array(n);this.dry=new Float32Array(n);this.wk=new Float32Array(n);this.ids=[];this.m=[];
     this.visc=new Float32Array(n);this.yld=new Float32Array(n).fill(.4);this.ok=new Uint8Array(n);
@@ -80,7 +80,7 @@ export class Palette{
       const f=1-put/this.bladeMass;for(const id in this.blade)this.blade[id]*=f;this.bladeMass-=put;if(this.bladeMass<.5){/* smear the last trace */}}
     for(let s=1;s<=st;s++){const cx=lerp(x0,x1,s/st),cy=lerp(y0,y1,s/st);this.walk+=L/st;
       for(let b=0;b<nb;b++){const u=nb>1?b/(nb-1)*2-1:0,t=u*w/2,back=Math.pow(Math.abs(u),5)*3.2,px=cx+ex*t-nx*back,py=cy+ey*t-ny*back,c=at(px,py);if(c<0)continue;const hc=h[c];if(hc<.004){metal++;continue;}
-        const vi=this.visc[c],gr=this.groove[b%160],g=gap0*(.6+.8*gr)*(.6+.6*vi);
+        const vi=this.visc[c],gr=this.groove[b%160],g=gap0*(.74+.52*gr)*(.6+.6*vi);
         // the blade edge: excess goes to the pile ahead, corners leave little ridges
         const ax=px+nx*1.45,ay=py+ny*1.45,A=at(ax,ay);
         if(hc>g&&A>=0){let f=(hc-g)/hc*take*(.35+.65*along);const side=Math.abs(u)>.86;let to=A;
@@ -136,13 +136,13 @@ export class Palette{
     if(flux<.4||++this.calm>140){this.active=null;}return flux>0;}
   // ---- derived look: spectral colour + material per cell ----
   coefs(){if(this.coef&&this.coef.length===this.ids.length)return this.coef;this.pairs=PAIRS.filter(p=>this.ids.includes(p[0])&&this.ids.includes(p[1])&&(p[2].gloss||p[2].foam)).map(p=>[this.ids.indexOf(p[0]),this.ids.indexOf(p[1]),p[2].gloss||0,p[2].foam||0]);
-    return this.coef=this.ids.map(id=>{const i=ING[id],o=optics(i.hex,i.s,i.dark??1),base=i.kind==='base';return{K:o.K,s:o.s,base:base?1:0,pig:i.kind==='pigment'?1:0,gl:i.kind==='glitter'?1:0,g:base?i.p.gloss:i.fx?.gloss||0,v:base?i.p.visc:i.fx?.visc||0,creep:i.look?.creep||0,foam:i.look?.foam||0,grain:i.look?.grain||0,el:i.look?.elastic||0};});}
+    return this.coef=this.ids.map(id=>{const i=ING[id],o=optics(i.hex,i.s,i.dark??1),base=i.kind==='base';return{K:o.K,s:o.s,base:base?1:0,pig:i.kind==='pigment'?i.load??1:0,paste:i.paste?1:0,gl:i.kind==='glitter'?1:0,g:base?i.p.gloss:i.fx?.gloss||0,v:base?i.p.visc:i.fx?.visc||0,creep:i.look?.creep||0,foam:i.look?.foam||0,grain:i.look?.grain||0,el:i.look?.elastic||0};});}
   shade(){const D=this.dirty;if(!D)return null;this.dirty=null;const C=this.coefs(),n=C.length,W=this.W,K=new Float64Array(N),[x0,y0,x1,y1]=D,m=this.m;
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const c=y*W+x,p=c*4,H=this.h[c];if(H<.008){if(this.mat[p]!==0||this.T2[p]!==255){this.R0[p]=this.R0[p+1]=this.R0[p+2]=0;this.T2[p]=this.T2[p+1]=this.T2[p+2]=255;this.mat[p]=this.mat[p+1]=this.mat[p+2]=this.mat[p+3]=0;}this.visc[c]=0;continue;}
-      K.fill(0);let S=0,B=0,g=0,v=0,cr=0,fo=0,gr=0,el=0,pg=0,ag=0,av=0;
+      K.fill(0);let S=0,B=0,g=0,v=0,cr=0,fo=0,gr=0,el=0,pg=0,ag=0,av=0,ps=0;
       for(let s=0;s<n;s++){const q=m[s][c];if(q<1e-6)continue;const o=C[s];S+=o.s*q;const k=o.K;for(let i=0;i<N;i++)K[i]+=k[i]*q;
-        if(o.base){B+=q;g+=o.g*q;v+=o.v*q;cr+=o.creep*q;fo+=o.foam*q;gr+=o.grain*q;el+=o.el*q;}else{ag+=o.g*q;av+=o.v*q;if(o.pig)pg+=q;}}
-      const f=pg/H;if(B>1e-5){g/=B;v/=B;cr/=B;fo/=B;gr/=B;el/=B;for(const[a,b,z,q]of this.pairs){const k=4*(m[a][c]/B)*(m[b][c]/B);g+=z*k;fo+=q*k;}}else{g=4;v=88;gr=1;}
+        if(o.base){B+=q;g+=o.g*q;v+=o.v*q;cr+=o.creep*q;fo+=o.foam*q;gr+=o.grain*q;el+=o.el*q;}else{ag+=o.g*q;av+=o.v*q;if(o.pig)pg+=q*o.pig;if(o.paste)ps+=q;}}
+      const f=pg/H;if(B>1e-5){g/=B;v/=B;cr/=B;fo/=B;gr/=B;el/=B;for(const[a,b,z,q]of this.pairs){const k=4*(m[a][c]/B)*(m[b][c]/B);g+=z*k;fo+=q*k;}}else{g=4;v=88;gr=1;}if(ps>1e-5){const k=ps/(ps+B*8);g=lerp(g,36,k);v=lerp(v,56,k);gr*=1-k;}
       g=clamp((g+ag/H-f*55)/100);v=clamp((v+av/H+f*38)/100);gr=clamp(gr+f*.5);const dr=this.dry[c]/H;if(dr>.02){g*=1-dr;gr=Math.max(gr,dr);v=Math.max(v,dr*.8);}
       this.visc[c]=v;this.yld[c]=.035+1.35*v*(1-cr)**3+dr*.5;
       let r=0,gg=0,b=0,t0=0,t1=0,t2=0;const sx=Math.max(S,1e-5);
@@ -152,11 +152,13 @@ export class Palette{
       this.T2[p]=255*Math.sqrt(clamp(t0));this.T2[p+1]=255*Math.sqrt(clamp(t1));this.T2[p+2]=255*Math.sqrt(clamp(t2));this.T2[p+3]=255*clamp(dr);
       this.mat[p]=H;this.mat[p+1]=g;this.mat[p+2]=fo;this.mat[p+3]=el;}
     // bleed colour (not height) into the bare rim so edges stay clean when magnified
-    const E=[Math.max(1,x0-1),Math.max(1,y0-1),Math.min(W-2,x1+1),Math.min(this.H-2,y1+1)],R=this.R0,T2=this.T2,M=this.mat,h=this.h;
-    for(let y=E[1];y<=E[3];y++)for(let x=E[0];x<=E[2];x++){const c=y*W+x;if(h[c]>=.008)continue;let w=0;const o=[0,0,0,0,0,0,0,0,0,0,0];
-      for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const d=c+j*W+i;if(h[d]<.008)continue;const p=d*4;w++;for(let k=0;k<4;k++){o[k]+=R[p+k];o[4+k]+=T2[p+k];}for(let k=1;k<4;k++)o[7+k]+=M[p+k];}
-      const p=c*4;if(!w){if(R[p+3]||T2[p]!==255){R[p]=R[p+1]=R[p+2]=R[p+3]=0;T2[p]=T2[p+1]=T2[p+2]=255;T2[p+3]=0;}M[p]=M[p+1]=M[p+2]=M[p+3]=0;continue;}
-      for(let k=0;k<4;k++){R[p+k]=o[k]/w;T2[p+k]=o[4+k]/w;}M[p]=0;for(let k=1;k<4;k++)M[p+k]=o[7+k]/w;}
+    const E=[Math.max(1,x0-2),Math.max(1,y0-2),Math.min(W-2,x1+2),Math.min(this.H-2,y1+2)],R=this.R0,T2=this.T2,M=this.mat,h=this.h;
+    for(let y=E[1];y<=E[3];y++)for(let x=E[0];x<=E[2];x++){const c=y*W+x;
+      // height for the light only: a soft skin over the cells, and tall ridges flatten out instead of going black
+      const sm=(h[c]*4+(h[c-1]+h[c+1]+h[c-W]+h[c+W])*2+h[c-W-1]+h[c-W+1]+h[c+W-1]+h[c+W+1])/16;M[c*4]=sm<.012?0:4.6*(1-Math.exp(-sm/4.6));if(h[c]>=.008)continue;let w=0;const o=[0,0,0,0,0,0,0,0,0,0,0];
+      for(let q=0;q<NB.length;q+=2){if(q===16&&w)break;const X=x+NB[q],Y=y+NB[q+1];if(X<0||Y<0||X>=W||Y>=this.H)continue;const d=Y*W+X;if(h[d]<.008)continue;const p=d*4;w++;for(let k=0;k<4;k++){o[k]+=R[p+k];o[4+k]+=T2[p+k];}for(let k=1;k<4;k++)o[7+k]+=M[p+k];}
+      const p=c*4;if(!w){if(R[p+3]||T2[p]!==255){R[p]=R[p+1]=R[p+2]=R[p+3]=0;T2[p]=T2[p+1]=T2[p+2]=255;T2[p+3]=0;}M[p+1]=M[p+2]=M[p+3]=0;continue;}
+      for(let k=0;k<4;k++){R[p+k]=o[k]/w;T2[p+k]=o[4+k]/w;}for(let k=1;k<4;k++)M[p+k]=o[7+k]/w;}
     return E;}
   // ---- reading the plate back ----
   /** Formula of the material inside a disc (mass in phần), or null if the steel is bare there. */
@@ -171,7 +173,7 @@ export class Palette{
     // evenness: compare small mass-weighted patches with the average colour and gloss
     const a=analyse(f),G=7,bk=new Map();for(const c of cells){const k=((c/this.W/G)|0)*1000+((c%this.W)/G|0);let b=bk.get(k);if(!b)bk.set(k,b={t:0,p:{}});b.t+=this.h[c];for(let s=0;s<this.m.length;s++)if(this.m[s][c]>1e-7)b.p[this.ids[s]]=(b.p[this.ids[s]]||0)+this.m[s][c];}
     let e=0,w=0;const L=[...bk.values()].sort((x,y)=>y.t-x.t).slice(0,70),pts=[];for(const b of L){const q=analyse({form,parts:b.p}),d=deltaE(q.bulkLab,a.bulkLab)+Math.abs(q.props.gloss-a.props.gloss)*.35+Math.abs(q.props.shimmer-a.props.shimmer)*.1;e+=d*b.t;w+=b.t;pts.push([q.bulkLab[0],b.p,b.t]);}
-    pts.sort((x,y)=>x[0]-y[0]);const even=clamp(1-(e/(w||1)-.4)/14),half=(i,j)=>{const o={};for(const q of pts.slice(i,j))for(const k in q[1])o[k]=(o[k]||0)+q[1][k];return{form,parts:o};};
+    pts.sort((x,y)=>x[0]-y[0]);const even=clamp(1-(e/(w||1)-.4)/18),half=(i,j)=>{const o={};for(const q of pts.slice(i,j))for(const k in q[1])o[k]=(o[k]||0)+q[1][k];return{form,parts:o};};
     return{cells,mask,f,mass:t/PART,even,streaks:even<.9&&pts.length>3?[half(0,Math.ceil(pts.length*.35)),half(Math.floor(pts.length*.65))]:null};}
   // ---- assistance ----
   /** Every separate heap: cells, mass (phần), centre, radius. Films thinner than `min` are only a stain. */
@@ -179,26 +181,26 @@ export class Palette{
       while(st.length){const c=st.pop(),q=h[c];cells.push(c);t+=q;x+=c%W*q;y+=(c/W|0)*q;for(const d of[c-1,c+1,c-W,c+W,c-W-1,c+W+1,c-W+1,c+W-1])if(d>=0&&d<this.n&&!seen[d]&&h[d]>min&&this.ok[d]){seen[d]=1;st.push(d);}}
       out.push({cells,mass:t/PART,x:x/t,y:y/t,r:Math.sqrt(cells.length/Math.PI)});}return out.sort((a,b)=>b.mass-a.mass);}
   /** The heap the player means at this point: the one under it, else the closest real one. */
-  near(x,y,list=this.heaps()){let best=null,bd=1e9;for(const o of list){if(o.mass<.03&&best)continue;let d=1e9;for(let i=0;i<o.cells.length;i+=o.cells.length>400?5:1){const c=o.cells[i],q=(c%this.W-x)**2+((c/this.W|0)-y)**2;if(q<d)d=q;}d=Math.sqrt(d)+(o.mass<.15?30:0);if(d<bd){bd=d;best=o;}}return best;}
+  near(x,y,list=this.heaps()){let best=null,bd=1e9;for(const o of list){if(o.mass<.02&&best)continue;let d=1e9;for(let i=0;i<o.cells.length;i+=o.cells.length>400?5:1){const c=o.cells[i],q=(c%this.W-x)**2+((c/this.W|0)-y)**2;if(q<d)d=q;}d=Math.sqrt(d)+(o.mass<.04?30:0);if(d<bd){bd=d;best=o;}}return best;}
   /** Where a tapped ingredient lands: colour on the heap, a base right beside it, always inside the plate. */
   spot(x,y,mass,on){const o=this.near(x,y);if(!o)return[this.W/2|0,this.H/2|0];const R=Math.sqrt(mass*PART/6.2),W=this.W,H=this.H;let best=null,bs=1e9;for(let i=0;i<12;i++){const a=(this.turn+i)*2.4,ca=Math.cos(a),sa=Math.sin(a);let e=0;if(on)e=o.r*.35;else{while(e<W&&this.h[clamp(Math.round(o.y+sa*e),0,H-1)*W+clamp(Math.round(o.x+ca*e),0,W-1)]>.09)e++;e+=R*.2;}
       const X=o.x+ca*e,Y=o.y+sa*e;if(X<R+12||Y<R+12||X>W-R-13||Y>H-R-13)continue;let s=0;this.disc(X,Y,Math.max(4,R),c=>s+=this.h[c]);if(on)s=-s-(s>0?1e6:0);s+=i*2;if(s<bs){bs=s;best=[X|0,Y|0];}if(on&&i>4)break;}this.turn++;return best||[clamp(o.x,R+12,W-R-13)|0,clamp(o.y,R+12,H-R-13)|0];}
   /** End of a stroke: loose crumbs slide back to the heap they came from, material stuck at the rim comes inwards,
    *  and tiny leftover differences in well worked material disappear. Separate heaps further away are left alone. */
   assist(){const W=this.W,all=this.heaps(.05),big=all.filter(o=>o.mass>.06);this.jobs=[];
-    for(const o of all){if(o.mass>.1)continue;let to=-1,bd=o.mass<.006?1e9:24*24;for(const b of big){if(b.mass<o.mass*4)continue;for(let i=0;i<b.cells.length;i+=2){const c=b.cells[i],d=(c%W-o.x)**2+((c/W|0)-o.y)**2;if(d<bd){bd=d;to=c;}}}if(to>=0){const dx=to%W-o.x|0,dy=(to/W|0)-o.y|0;this.jobs.push({n:0,p:o.cells.map(c=>[c,to]),dx,dy});}}
+    for(const o of all){if(o.mass>.05)continue;let to=-1,bd=o.mass<.006?1e9:24*24;for(const b of big){if(b.mass<o.mass*4)continue;for(let i=0;i<b.cells.length;i+=2){const c=b.cells[i],d=(c%W-o.x)**2+((c/W|0)-o.y)**2;if(d<bd){bd=d;to=c;}}}if(to>=0){const dx=to%W-o.x|0,dy=(to/W|0)-o.y|0;this.jobs.push({n:0,p:o.cells.map(c=>[c,to]),dx,dy});}}
     const rim=[];for(const o of big)for(const c of o.cells){const x=c%W,y=c/W|0,dx=x<17?9:x>W-18?-9:0,dy=y<17?9:y>this.H-18?-9:0;if(dx||dy){const t=c+dx+dy*W;if(this.ok[t])rim.push([c,t]);}}if(rim.length)this.jobs.push({n:0,p:rim});
     for(const o of big)this.polish(o.cells);if(this.jobs.length)this.mark(0,0,0,0);}
   pull(){for(const j of this.jobs){const f=++j.n>=12?1:.28;for(const[a,b]of j.p){if(this.h[a]<=0)continue;const x=Math.min(a%this.W,b%this.W),y=Math.min(a/this.W|0,b/this.W|0);this.touch(x,y,Math.max(a%this.W,b%this.W),Math.max(a/this.W|0,b/this.W|0));this.move(a,b,f);}let x0=1e9,y0=1e9,x1=0,y1=0;for(const q of j.p)for(const c of q){const x=c%this.W,y=c/this.W|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}this.mark(x0-1,y0-1,x1+1,y1+1);}this.jobs=this.jobs.filter(j=>j.n<12);}
-  polish(cells){const S=this.m.length,w=this.ids.map(id=>ING[id].kind==='pigment'?14:ING[id].kind==='base'?1:4);let L=cells.filter(c=>this.wk[c]>2.2*this.h[c]);if(L.length<80)return;for(let it=0;it<2;it++){let t=0;const g=new Float64Array(S);for(const c of L){t+=this.h[c];for(let s=0;s<S;s++)g[s]+=this.m[s][c];}for(let s=0;s<S;s++)g[s]/=t;
-      const near=L.filter(c=>{let d=0;for(let s=0;s<S;s++)d+=Math.abs(this.m[s][c]/this.h[c]-g[s])*w[s];return d<.3;});if(near.length<80)return;if(it===0){L=near;continue;}for(const c of near){const x=c%this.W,y=c/this.W|0;this.touch(x,y,x,y);}t=0;g.fill(0);for(const c of near){t+=this.h[c];for(let s=0;s<S;s++)g[s]+=this.m[s][c];}for(const c of near)for(let s=0;s<S;s++)this.m[s][c]+=.7*(g[s]/t*this.h[c]-this.m[s][c]);let x0=1e9,y0=1e9,x1=0,y1=0;for(const c of near){const x=c%this.W,y=c/this.W|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}this.mark(x0,y0,x1,y1);}}
+  polish(cells){const S=this.m.length,w=this.ids.map(id=>ING[id].kind==='pigment'?(ING[id].paste?2.2:14):ING[id].kind==='base'?1:4);let L=cells.filter(c=>this.wk[c]>2.2*this.h[c]);if(L.length<80)return;for(let it=0;it<2;it++){let t=0;const g=new Float64Array(S);for(const c of L){t+=this.h[c];for(let s=0;s<S;s++)g[s]+=this.m[s][c];}for(let s=0;s<S;s++)g[s]/=t;
+      const near=L.filter(c=>{let d=0;for(let s=0;s<S;s++)d+=Math.abs(this.m[s][c]/this.h[c]-g[s])*w[s];return d<.7;});if(near.length<80)return;if(it===0){L=near;continue;}for(const c of near){const x=c%this.W,y=c/this.W|0;this.touch(x,y,x,y);}t=0;g.fill(0);for(const c of near){t+=this.h[c];for(let s=0;s<S;s++)g[s]+=this.m[s][c];}for(const c of near)for(let s=0;s<S;s++)this.m[s][c]+=.7*(g[s]/t*this.h[c]-this.m[s][c]);let x0=1e9,y0=1e9,x1=0,y1=0;for(const c of near){const x=c%this.W,y=c/this.W|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}this.mark(x0,y0,x1,y1);}}
   /** Reshape a heap into round domes without stirring it: every bit keeps its neighbours, so streaks stay streaks. */
-  reshape(cells,domes,vertical=false){const W=this.W,H=this.H,A=vertical?c=>c/W|0:c=>c%W,B=vertical?c=>c%W:c=>c/W|0;let M=0;for(const c of cells)M+=this.h[c];
+  reshape(cells,domes,vertical=false,fair=null){const W=this.W,H=this.H,A=vertical?c=>c/W|0:c=>c%W,B=vertical?c=>c%W:c=>c/W|0;let M=0;for(const c of cells)M+=this.h[c];
     const cols=(list)=>{const m=new Map();for(const[c,q]of list){const u=A(c);let o=m.get(u);if(!o)m.set(u,o={u,t:0,l:[]});o.t+=q;o.l.push([c,q]);}const r=[...m.values()].sort((a,b)=>a.u-b.u);for(const o of r)o.l.sort((a,b)=>B(a[0])-B(b[0]));return r;};
     const tg=[];let T=0;for(const d of domes)for(let j=Math.floor(d.y-d.r);j<=d.y+d.r;j++)for(let i=Math.floor(d.x-d.r);i<=d.x+d.r;i++){const e=((i-d.x)**2+(j-d.y)**2)/(d.r*d.r),c=j*W+i;if(e>=1||i<0||j<0||i>=W||j>=H||!this.ok[c])continue;const q=Math.pow(1-e,.55);tg.push([c,q]);T+=q;}
     if(!tg.length||M<=0)return false;const src=cols(cells.map(c=>[c,this.h[c]])),dst=cols(tg.map(([c,q])=>[c,q/T*M])),P=[],walk=(a,b,fa,fb,fn)=>{let i=0,j=0,x=a[0][1]*fa,y=b[0][1]*fb;while(i<a.length&&j<b.length){const q=Math.min(x,y);if(q>0)fn(a[i][0],b[j][0],q);x-=q;y-=q;if(x<=1e-9)x=++i<a.length?a[i][1]*fa:0;if(y<=1e-9)y=++j<b.length?b[j][1]*fb:0;}};
     walk(src.map(o=>[o,o.t]),dst.map(o=>[o,o.t]),1,1,(s,d,q)=>walk(s.l,d.l,q/s.t,q/d.t,(a,b,z)=>P.push([a,b,z/this.h[a]])));
-    let x0=1e9,y0=1e9,x1=0,y1=0;for(const c of[...cells,...tg.map(t=>t[0])]){const x=c%W,y=c/W|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}this.touch(x0,y0,x1,y1);
+    let x0=1e9,y0=1e9,x1=0,y1=0;for(const c of[...cells,...tg.map(t=>t[0])]){const x=c%W,y=c/W|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}this.touch(x0,y0,x1,y1);fair?.(P);
     // remember the heap, then lift it off so only its neighbours stay in `keep`
     const all=[this.h,this.dry,this.wk,...this.m],w=x1-x0+1,hh=y1-y0+1,snap=all.map(a=>{const o=new Map();for(const c of cells)if(a[c])o.set(c,a[c]);for(const c of cells)a[c]=0;return o;}),keep=all.map(a=>{const o=new Float32Array(w*hh);for(let y=0;y<hh;y++)o.set(a.subarray((y0+y)*W+x0,(y0+y)*W+x1+1),y*w);return o;});
     const mv=new Map();for(const[a,b]of P)if(!mv.has(a))mv.set(a,b);const fl=[];for(const f of this.flakes){const c=(f.y|0)*W+(f.x|0),b=mv.get(c);if(b!=null)fl.push([f,f.x,f.y,b%W+f.x%1,(b/W|0)+f.y%1]);}
@@ -208,16 +210,35 @@ export class Palette{
     for(const[f,ax,ay,bx,by]of q.fl){f.x=lerp(ax,bx,e);f.y=lerp(ay,by,e);}this.mark(x0-1,y0-1,x1+1,y1+1);if(q.t>=q.n)this.anim=null;}
   /** Jump to the end of a running gather or split. */
   finish(){if(this.anim){this.anim.t=this.anim.n;this.step();}}
-  family(x,y){const list=this.heaps(.05),o=this.near(x,y,list);if(!o||o.mass<.03)return null;const cells=[...o.cells],set=o.cells.filter((c,i)=>i%2===0);for(const q of list){if(q===o||q.mass>Math.max(.12,o.mass*.2))continue;let d=1e9;for(const c of set){const z=(c%this.W-q.x)**2+((c/this.W|0)-q.y)**2;if(z<d)d=z;}if(Math.sqrt(d)<q.r+26)cells.push(...q.cells);}let t=0,X=0,Y=0;for(const c of cells){const m=this.h[c];t+=m;X+=c%this.W*m;Y+=(c/this.W|0)*m;}return{cells,mass:t/PART,x:X/t,y:Y/t,r:o.r};}
+  family(x,y){const list=this.heaps(.05),o=this.near(x,y,list);if(!o||o.mass<.03)return null;const cells=[...o.cells],set=o.cells.filter((c,i)=>i%2===0);for(const q of list){if(q===o||q.mass>Math.max(.05,o.mass*.2))continue;let d=1e9;for(const c of set){const z=(c%this.W-q.x)**2+((c/this.W|0)-q.y)**2;if(z<d)d=z;}if(Math.sqrt(d)<q.r+26)cells.push(...q.cells);}let t=0,X=0,Y=0;for(const c of cells){const m=this.h[c];t+=m;X+=c%this.W*m;Y+=(c/this.W|0)*m;}return{cells,mass:t/PART,x:X/t,y:Y/t,r:o.r};}
   static domeR(mass){return Math.max(7,Math.sqrt(mass*PART/(Math.PI*3.1)));}
   /** Blade length that suits a heap: a small dab gets a short edge, a big heap a long one. */
   static bladeFor(o){return o?clamp(o.r*1.4,30,84):46;}
   /** GOM: the heap at this point and its crumbs become one tidy dome. */
   gather(x,y){this.finish();const o=this.family(x,y);if(!o)return null;const r=Palette.domeR(o.mass),m=r+9;this.begin('gather');const d={x:clamp(o.x,m,this.W-1-m),y:clamp(o.y,m,this.H-1-m),r};this.reshape(o.cells,[d]);return d;}
   /** CHIA: cut the heap in two equal halves and move them apart. */
-  halve(x,y){this.finish();const o=this.family(x,y);if(!o||o.mass<.2)return null;const r=Palette.domeR(o.mass/2),g=r+12,m=r+9;let best=null,bs=1e18;const own=new Uint8Array(this.n);for(const c of o.cells)own[c]=1;
+  halve(x,y){this.finish();const o=this.family(x,y);if(!o||o.mass<.1)return null;const r=Palette.domeR(o.mass/2),g=r+12,m=r+9;let best=null,bs=1e18;const own=new Uint8Array(this.n);for(const c of o.cells)own[c]=1;
     for(const v of[false,true])for(const k of[0,-1,1,-2,2]){const X=o.x+(v?k*r*.8:0),Y=o.y+(v?0:k*r*.8),cx=clamp(X,m+(v?0:g),this.W-1-m-(v?0:g)),cy=clamp(Y,m+(v?g:0),this.H-1-m-(v?g:0)),D=v?[{x:cx,y:cy-g,r},{x:cx,y:cy+g,r}]:[{x:cx-g,y:cy,r},{x:cx+g,y:cy,r}];let s=Math.hypot(cx-o.x,cy-o.y)*4;for(const d of D)this.disc(d.x,d.y,r+4,c=>{if(!own[c])s+=this.h[c]*50;});if(s<bs){bs=s;best=[D,v];}}
-    this.begin('split');this.reshape(o.cells,...best);return best[0];}
+    this.begin('split');
+    // a mixture that is already even gives two halves of exactly the same colour and texture
+    const mask=new Uint8Array(this.n);for(const c of o.cells)mask[c]=1;const even=this.describe(o.cells,mask).even>.86;if(even){for(const c of o.cells)this.touch(c%this.W,c/this.W|0,c%this.W,c/this.W|0);const avg=this.m.map(a=>{let s=0,t=0;for(const c of o.cells){s+=a[c];t+=this.h[c];}return s/t;});for(const c of o.cells)for(let s=0;s<avg.length;s++)this.m[s][c]=avg[s]*this.h[c];}
+    this.reshape(o.cells,...best,P=>this.fair(o.cells,P,c=>best[1]?(c/this.W|0)>best[0][0].y+g:c%this.W>best[0][0].x+g));best[0].even=even;return best[0];}
+  /** Streaks may stay, but each half gets exactly half of every ingredient, so its recipe is the old one divided by two. */
+  fair(cells,P,second){const n=cells.length,at=new Map(cells.map((c,i)=>[c,i])),w=new Float64Array(n),tot=new Float64Array(n);for(const[a,b,q]of P){const i=at.get(a);if(i===undefined)continue;tot[i]+=q;if(second(b))w[i]+=q;}for(let i=0;i<n;i++)w[i]=tot[i]?w[i]/tot[i]:0;
+    let H=0;for(const c of cells)H+=this.h[c];if(!(H>0))return;const h0=cells.map(c=>this.h[c]);
+    for(const m of this.m){let T=0;for(const c of cells)T+=m[c];if(T<1e-9)continue;for(let k=0;k<40;k++){let b=0;for(let i=0;i<n;i++)b+=m[cells[i]]*w[i];const a=T-b;if(Math.abs(a-b)<T*1e-6)break;if(Math.min(a,b)<T*.12)for(let i=0;i<n;i++)m[cells[i]]=m[cells[i]]*.5+T*h0[i]/H*.5;else for(let i=0;i<n;i++)m[cells[i]]*=(1-w[i])*T/2/a+w[i]*T/2/b;}}
+    for(const c of cells){let s=0;for(const m of this.m)s+=m[c];this.h[c]=s;}}
+  /** Takes the heap at this point off the plate (undoable). */
+  discard(x,y){this.finish();const o=this.near(x,y);if(!o)return false;const mask=new Uint8Array(this.n);for(const c of o.cells)mask[c]=1;this.remove({cells:o.cells,mask});return true;}
+  /** Brings every heap together in one place without stirring. */
+  gatherAll(){this.finish();const cells=[];let t=0,X=0,Y=0;for(let c=0;c<this.n;c++){const q=this.h[c];if(q<=.02||!this.ok[c])continue;cells.push(c);t+=q;X+=c%this.W*q;Y+=(c/this.W|0)*q;}if(!t)return null;const r=Palette.domeR(t/PART),m=r+9,d={x:clamp(X/t,m,this.W-1-m),y:clamp(Y/t,m,this.H-1-m),r};this.begin('gather');this.reshape(cells,[d]);return d;}
+  /** The same product on a plate of another shape: moved over as it lies, turned if that is the only way it fits. */
+  refit(W,H){this.finish();const q=new Palette(W,H);let a=1e9,b=1e9,c=-1,d=-1;for(let i=0;i<this.n;i++)if(this.h[i]>0){const x=i%this.W,y=i/this.W|0;a=Math.min(a,x);c=Math.max(c,x);b=Math.min(b,y);d=Math.max(d,y);}q.ids=[...this.ids];q.m=this.m.map(()=>new Float32Array(q.n));q.blade={...this.blade};q.bladeMass=this.bladeMass;if(c<0)return q;
+    const put=t=>{const w=(t?d-b:c-a)+1,h=(t?c-a:d-b)+1,cx=(t?(b+d)/2/this.H:(a+c)/2/this.W)*W,cy=(t?(a+c)/2/this.W:(b+d)/2/this.H)*H,X=Math.round(clamp(cx-w/2,7,W-8-w)),Y=Math.round(clamp(cy-h/2,7,H-8-h));if(w>W-16||h>H-16)return false;const at=(x,y)=>t?(x-a+Y)*W+(y-b)+X:(y-b+Y)*W+(x-a)+X;
+      for(let y=b;y<=d;y++)for(let x=a;x<=c;x++){const i=y*this.W+x;if(this.h[i]>0&&!q.ok[at(x,y)])return false;}
+      for(let y=b;y<=d;y++)for(let x=a;x<=c;x++){const i=y*this.W+x,j=at(x,y);if(!(this.h[i]>0))continue;q.h[j]=this.h[i];q.dry[j]=this.dry[i];q.wk[j]=this.wk[i];for(let s=0;s<this.m.length;s++)q.m[s][j]=this.m[s][i];}
+      q.flakes=this.flakes.map(f=>({...f,x:t?f.y-b+X:f.x-a+X,y:t?f.x-a+Y:f.y-b+Y}));q.dirty=[0,0,W-1,H-1];return true;};
+    return put(false)||put(true)?q:null;}
   /** Optional helper: blend a heap completely (only when the player asks for it). */
   homogenise(h){this.begin('auto');let x0=1e9,y0=1e9,x1=0,y1=0,t=0,dr=0;for(const c of h.cells){const x=c%this.W,y=c/this.W|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);t+=this.h[c];}
     this.touch(x0,y0,x1,y1);const avg=this.m.map(a=>{let s=0;for(const c of h.cells)s+=a[c];return s/t;});for(const c of h.cells){for(let s=0;s<this.m.length;s++)this.m[s][c]=avg[s]*this.h[c];this.dry[c]=0;}

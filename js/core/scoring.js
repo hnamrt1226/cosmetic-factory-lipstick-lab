@@ -12,7 +12,7 @@ export function colorHints(me,t){const h=[],dL=me[0]-t[0],C=l=>Math.hypot(l[1],l
   const warm=Math.cos(Math.atan2(t[2],t[1])-.6)>0,h0=[];
   if(Math.abs(dL)>1.2)h0.push([Math.abs(dL),dL<0?['Màu hơi tối','A bit too dark']:['Màu hơi sáng','A bit too light']]);
   if(Math.abs(dC)>2)h0.push([Math.abs(dC)*.6,dC>0?['Màu quá rực','Too vivid']:['Màu hơi xỉn','A bit dull']]);
-  if(Math.abs(arc)>1.5)h0.push([Math.abs(arc)*.8,warm?(arc<0?['Hơi quá hồng, thiếu sắc ấm','Too pink, needs warmth']:['Hơi quá cam, thiếu sắc hồng','Too orange, needs pink']):(arc<0?['Hơi lệch về xanh','Leaning too green or blue']:['Hơi lệch về tím đỏ','Leaning too purple'])]);
+  if(Math.abs(dh)>65&&C(me)>12&&C(t)>12)h0.push([999,['Khác hẳn tông màu khách muốn','A different colour family altogether']]);else if(Math.abs(arc)>1.5)h0.push([Math.abs(arc)*.8,warm?(arc<0?['Hơi quá hồng, thiếu sắc ấm','Too pink, needs warmth']:['Hơi quá cam, thiếu sắc hồng','Too orange, needs pink']):(arc<0?['Hơi lệch về xanh','Leaning too green or blue']:['Hơi lệch về tím đỏ','Leaning too purple'])]);
   return h0.sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1]);}
 const TH={gloss:[['Chưa đủ bóng','Not shiny enough'],['Quá bóng','Too shiny']],coverage:[['Quá trong, cần che phủ hơn','Too sheer'],['Quá đục, cần trong hơn','Too opaque']],visc:[['Chất son hơi lỏng','A bit thin'],['Chất son hơi đặc','A bit thick']],blur:[['Chưa đủ mịn','Not blurred enough'],['Viền quá mờ, cần sắc nét hơn','Too blurred']],stain:[['Lưu màu chưa đủ','Does not stain enough'],['Bám màu quá nhiều','Stains too much']]};
 export function textureScore(p,tex){const h=[],by={};if(!tex)return{s:1,h,by};let s=0;
@@ -36,7 +36,7 @@ export function evaluate(o,f,applied){
   if(o.form&&f.form!==o.form){mult*=.85;hints.push(['Sai dạng sản phẩm khách cần','Wrong product form']);}
   return{S,W,mult,hints,a};}
 /** What the bench shows while mixing: only what this client asked for, before any painting. */
-export function live(o,f,applied){const e=evaluate(o,{...f,form:o.form||f.form},applied);let t=0,w=0;for(const k in e.W){t+=e.W[k]*e.S[k];w+=e.W[k];}return{pct:Math.round((w?t/w:1)*e.mult*1000)/10,hints:e.hints};}
+export function live(o,f,applied){const e=evaluate(o,{...f,form:o.form||f.form},applied);let t=0,w=0;for(const k in e.W){t+=e.W[k]*e.S[k];w+=e.W[k];}return{pct:Math.round((w?t/w:1)*e.mult*1000)/10,hints:e.hints,S:e.S,mult:e.mult};}
 export function applyScore(o,p){const h=[],cov=clamp((p.cover-.25)/.62),sty=clamp((p.style-.45)/.38),sm=clamp(1-Math.max(0,p.smear-.015)/.18),ev=clamp((p.even-.35)/.35);
   if(cov<.97)h.push(p.upper<p.lower-.08?['Môi trên chưa được tô hết','The upper lip is not fully covered']:p.lower<p.upper-.08?['Môi dưới chưa được tô hết','The lower lip is not fully covered']:['Còn vùng môi chưa có son','Some of the lip is bare']);
   if(sm<.98)h.push(p.corners>.4?['Vùng khóe môi bị lem','Smudged at the corners']:['Son lem ra ngoài viền môi','Lipstick outside the lip line']);

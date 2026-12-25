@@ -22,14 +22,21 @@ function blur(a,w,W,H,r){const o=new Float32Array(a.length),n=new Float32Array(a
   for(let j=0;j<H;j++){let s=0,k=0;for(let i=-r;i<W;i++){const A=j*W+i+r,B=j*W+i-r-1;if(i+r<W){s+=a[A]*w[A];k+=w[A];}if(i-r-1>=0){s-=a[B]*w[B];k-=w[B];}if(i>=0){t[j*W+i]=s;u[j*W+i]=k;}}}
   for(let i=0;i<W;i++){let s=0,k=0;for(let j=-r;j<H;j++){const A=(j+r)*W+i,B=(j-r-1)*W+i;if(j+r<H){s+=t[A];k+=u[A];}if(j-r-1>=0){s-=t[B];k-=u[B];}if(j>=0){o[j*W+i]=s;n[j*W+i]=k;}}}
   for(let i=0;i<o.length;i++)o[i]=n[i]>1e-3?o[i]/n[i]:0;return o;}
+/** Distance of every pixel from the outside of the lips, in pixels (exact, both lips as one shape: the gap between them is not an edge). */
+export function inside(mask,W,H){const n=W*H,g=new Float64Array(n),big=1e9;let top=H,bot=0;for(let i=0;i<W;i++){let a=-1,b=-1;for(let j=0;j<H;j++)if(mask[j*W+i]>.5){if(a<0)a=j;b=j;}if(a>=0){top=Math.min(top,a);bot=Math.max(bot,b);}for(let j=0;j<H;j++)g[j*W+i]=a>=0&&j>=a&&j<=b?big:0;}
+  const run=(len,at)=>{const f=new Float64Array(len),v=new Int32Array(len),z=new Float64Array(len+1);for(let q=0;q<len;q++)f[q]=g[at(q)];let k=0;v[0]=0;z[0]=-Infinity;z[1]=Infinity;for(let q=1;q<len;q++){let s;for(;;){const p=v[k];s=(f[q]+q*q-f[p]-p*p)/(2*q-2*p);if(s<=z[k]&&k>0)k--;else break;}k++;v[k]=q;z[k]=s;z[k+1]=Infinity;}k=0;for(let q=0;q<len;q++){while(z[k+1]<q)k++;g[at(q)]=(q-v[k])**2+f[v[k]];}};
+  for(let i=0;i<W;i++)run(H,j=>j*W+i);for(let j=0;j<H;j++)run(W,i=>j*W+i);return{d:Float32Array.from(g,Math.sqrt),h:Math.max(1,bot-top+1)};}
 /** Splits the real lips into natural colour, light, wrinkles and shine, so a film can go between them.
     px: photo pixels over ZONE at `scale`; mk: mask alpha at the same size. colour × light + shine = the original pixel. */
 export function photoField(c,px,mk,scale){const W=Math.round(ZONE.w*scale),H=Math.round(ZONE.h*scale),n=W*H,F=()=>new Float32Array(n),P=place(c),L=P.L,hw=(L.x1-L.x0)/2*UNIT;
-  const g={W,H,scale,x0:ZONE.x,y0:ZONE.y,alb:new Float32Array(n*3),light:new Float32Array(n*3),spec:F(),nx:F(),ny:F(),wr:F(),wx:F(),mask:F(),clip:F(),block:F(),alpha:F().fill(1),U:F(),V:F(),E:F().fill(-9),part:new Uint8Array(n),lips:true},Y=F(),z=F();
+  const g={W,H,scale,x0:ZONE.x,y0:ZONE.y,alb:new Float32Array(n*3),light:new Float32Array(n*3),spec:F(),nx:F(),ny:F(),wr:F(),wx:F(),rim:F(),mask:F(),clip:F(),block:F(),alpha:F().fill(1),U:F(),V:F(),E:F().fill(-9),part:new Uint8Array(n),lips:true},Y=F(),z=F();
   for(let i=0;i<n;i++){const a=mk[i*4+3]/255;g.clip[i]=smooth(.04,.72,a);g.mask[i]=smooth(.02,.5,a);Y[i]=.2126*lin[px[i*4]]+.7152*lin[px[i*4+1]]+.0722*lin[px[i*4+2]];}
   for(let i=0;i<W;i++){const x=ZONE.x+(i+.5)/scale,qx=(x-P.x)/UNIT,u=(x-MX)/hw,a=Math.abs(u);if(a>1.1)continue;const t=P.y+L.top(qx)*UNIT,m=P.y+L.mid(qx)*UNIT,b=P.y+L.bot(qx)*UNIT,env=Math.pow(Math.max(0,1-a*a),.55);
     for(let j=0;j<H;j++){const k=j*W+i,y=ZONE.y+(j+.5)/scale,up=y<m;g.U[k]=u;const d=up?y-t:b-y;g.E[k]=Math.min(d*.85,(1-a)*hw*.9);const v=g.V[k]=clamp(d/Math.max(.5,up?m-t:b-m));if(g.mask[k]<.5||a>=1)continue;g.part[k]=up?1:2;
       z[k]=up?(m-t)*.46*Math.sin(Math.PI*Math.pow(v,.78)*.86)*env:(b-m)*.5*Math.pow(Math.max(0,Math.sin(Math.PI*Math.pow(v,.88)*.9)),.9)*env;}}
+  // soft rim: distance to the outline in lip heights, stretched where the edge should fade more (corners, lower lip) and less at the two peaks
+  {const{d,h}=inside(g.clip,W,H);for(let i=0;i<W;i++){const x=ZONE.x+(i+.5)/scale,a=Math.abs((x-MX)/hw),m=(P.y+L.mid((x-P.x)/UNIT)*UNIT-ZONE.y)*scale,up=1-.22*Math.exp(-(((a-.2)/.12)**2)),co=1+.5*smooth(.55,.95,a);
+    for(let j=0;j<H;j++){const k=j*W+i;if(d[k]<=0)continue;const w=lerp(up,1.15,smooth(m-h*.08,m+h*.08,j))*co;g.rim[k]=Math.max(0,d[k]-.5)/(h*w)*(1+(vnoise(i/scale*.16,j/scale*.16)-.5)*.34+(vnoise(i/scale*.7,j/scale*.12+50)-.5)*.2);}}}
   const r=Math.round(6.5*scale),b0=blur(Y,g.mask,W,H,r),B=F(),hi=F();
   for(let i=0;i<n;i++){if(g.mask[i]<=0)continue;hi[i]=Math.max(0,Y[i]-b0[i]*1.12)*.85;B[i]=Y[i]-hi[i];}
   const b=blur(B,g.mask,W,H,r),v=[];for(let i=0;i<n;i+=5)if(g.mask[i]>.9)v.push(b[i]);v.sort((p,q)=>p-q);const ref=v[Math.floor(v.length*.72)]||.2;

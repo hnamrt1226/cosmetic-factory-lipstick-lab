@@ -26,21 +26,21 @@ void main(){vec2 fc=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),p=(fc-view.xy)/vie
  vec4 M=bs(uM,p);float h=M.x;vec3 L=normalize(vec3(-.46,-.62,.64));
  float occ=0.;for(int k=1;k<=4;k++){float t=float(k)*1.7;occ=max(occ,(H(p+L.xy*t)-h-t*.42)*.5);}occ=clamp(occ,0.,1.);
  vec3 col=st*(1.-.42*occ);
- if(h>.012){
+ if(h>.01){
   vec4 R=texture(uR,p/dim),T=texture(uT,p/dim);vec3 r0=R.rgb*R.rgb,t2=T.rgb*T.rgb;float gr=R.a,dry=T.a,g=clamp(M.y,0.,1.),fo=M.z,ela=M.w;
   float e=.55;vec2 gd=vec2(H(p+vec2(e,0))-H(p-vec2(e,0)),H(p+vec2(0,e))-H(p-vec2(0,e)))/(2.*e);
-  float cov=smoothstep(.03,.20,h);
+  float cov=smoothstep(.02,.34,h);
   float nz=vn(p*3.3)*.6+vn(p*7.1)*.4-.5;vec2 nb=vec2(vn(p*3.3+vec2(.35,0))-vn(p*3.3-vec2(.35,0)),vn(p*3.3+vec2(0,.35))-vn(p*3.3-vec2(0,.35)));
   gd+=nb*(gr*.16+dry*.7)*cov;
   if(fo>.03){vec2 q=p*1.15;float a=vn(q+7.)-vn(q+7.2);gd+=vec2(vn(q+vec2(.3,0))-vn(q-vec2(.3,0)),vn(q+vec2(0,.3))-vn(q-vec2(0,.3)))*fo*1.1;}
-  vec3 n=normalize(vec3(-gd*.62,1.));
+  vec3 n=normalize(vec3(-gd*.66,1.));
   float op=1.-dot(t2,vec3(.333));
-  float df=1.+(.95-.25*g)*(dot(n,L)-L.z);df*=1.-.38*occ;df=max(df,.28);
+  float df=1.+(.95-.25*g)*(dot(n,L)-L.z);df*=1.-.22*occ;df=clamp(df,.62,1.30);
   vec3 body=r0*df;
   // light travelling through clear material gathers on the far side
   float rim=max(0.,dot(normalize(n.xy+1e-5),-L.xy))*length(n.xy);
   vec3 thr=t2*st*(.90+.55*rim*(1.-op)+ela*.1);
-  vec3 f=body+thr*(1.-.3*occ)+ (r0+t2*.35)*rim*(1.-op)*.35;
+  vec3 f=body+thr*(1.-.2*occ)+ (r0+t2*.35)*rim*(1.-op)*.35;
   f*=1.+dry*(vn(p*5.)-.5)*.55+gr*nz*.04;
   vec3 rr=reflect(vec3(0,0,-1),n);float ro=1.-g;float sp=env(rr.xy,ro)*mix(.045,1.05,g*g)*(1.-dry);float fr=.55+.45*pow(1.-n.z,2.);
   sp+=mix(.10,.02,g)*max(0.,dot(n,normalize(L+vec3(0,0,1))))*0.6;

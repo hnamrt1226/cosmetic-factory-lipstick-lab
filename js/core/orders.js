@@ -1,7 +1,7 @@
 // Procedural orders. A valid hidden recipe comes first, so every exact target is reachable.
 // Only what the customer actually asks for is stored as a requirement, and only that is scored.
 import{CLIENTS}from'../data/clients.js';
-import{CORE,PIGMENTS,EFFECTS,ING,gramOf}from'../data/ingredients.js';
+import{CORE,PURE,PIGMENTS,EFFECTS,ING,GRAM,gramOf,gramsIn}from'../data/ingredients.js';
 import{texture}from'./textures.js';
 import{FORM}from'../data/products.js';
 import{NAMES,THINGS,THEMES,FEEL,OCC,VOICES}from'../data/words.js';
@@ -15,15 +15,18 @@ export const TYPES={hex:['Mã màu chính xác','Exact colour'],visual:['Mẫu m
 export const CLASS={color:30,texture:15,both:35,cond:15,hard:5};
 const SHOW=[['hex',3],['visual',3],['words',2.5],['inspired',2.5],['photo',2]],HARD=[['full',3],['recreate',2],['applied',2],['custom',2]];
 const CLASS_OF={hex:'color',visual:'color',words:'color',inspired:'color',photo:'color',creative:'color',color:'color',texture:'texture',both:'both',cond:'cond',full:'hard',recreate:'hard',applied:'hard',custom:'hard'};
-// colour families: weight, main pigments, modifiers. First eight = lipstick territory (76%).
+/** Colour families: how often they come up, and which tray colours lead there. The family of an order is always read from the finished colour, never assumed. */
 export const FAM={
-nude:[11,['beige','nude','peach'],['pink','brown','white','dusty','rose','ochre']],pink:[14,['pink','rose','dusty','neon'],['white','peach','magenta','red','brown','violet']],
-coral:[9,['coral','peach'],['pink','red','orange','white','rose']],orange:[7,['orange','coral','terracotta'],['yellow','red','peach','brown','ochre']],
-red:[13,['red','deepred','crimson'],['brown','orange','rose','carmine','black','white']],berry:[9,['magenta','burgundy','carmine','crimson'],['rose','violet','black','mauve','blue']],
-brown:[7,['brown','chocolate','terracotta'],['red','ochre','nude','black','dusty']],mauve:[6,['mauve','violet','dusty'],['rose','white','brown','magenta','beige']],
-lavender:[3,['violet'],['white','pink','blue']],black:[3,['black'],['violet','blue','burgundy','chocolate']],grey:[2.5,['black','white'],['blue','mauve','beige']],white:[2,['white'],['pink','beige','blue']],
-blue:[3.5,['blue','cyan'],['white','violet','black','green']],green:[3,['green'],['yellow','white','cyan','black','ochre']],yellow:[2.5,['yellow','ochre'],['white','orange','peach']],teal:[2,['cyan','green'],['white','blue']],neonmix:[2.5,['neon','orange','yellow'],['white','magenta','coral']]};
-export const LIPFAMS=['nude','pink','coral','orange','red','berry','brown','mauve'];
+nude:[10,{white:5,brown:4,red:2,yellow:2}],pink:[9,{red:4,white:5,magenta:4,yellow:1}],coral:[7,{red:5,yellow:3,white:4}],orange:[8,{red:4,yellow:6,white:1,brown:1}],red:[9,{red:8,magenta:2,brown:1,yellow:1,black:1}],
+berry:[7,{magenta:6,red:3,black:2,blue:1,brown:2}],brown:[10,{brown:7,red:2,yellow:2,white:2,black:1,green:1}],yellow:[5,{yellow:7,white:3,red:1,brown:1}],green:[6,{green:5,yellow:4,cyan:3,white:3,black:1,brown:1}],
+teal:[5,{cyan:6,green:3,blue:2,white:3,black:1}],blue:[7,{blue:7,cyan:4,white:4,black:1,magenta:1}],purple:[8,{magenta:5,blue:5,white:4,black:1}],smoke:[7,{white:4,black:3,brown:2,red:2,blue:2,green:2,magenta:2}],
+pastel:[7,{white:9,red:1,magenta:1,yellow:1,blue:1,cyan:1,green:1}],grey:[5,{white:5,black:5,blue:.4,brown:.4}],black:[4,{black:8,blue:2,brown:1,magenta:1,green:1}],white:[2,{white:9,yellow:.3,magenta:.3,cyan:.3}]};
+/** Which family a finished colour belongs to. */
+export function familyOf([L,a,b]){const C=Math.hypot(a,b),h=(Math.atan2(b,a)*180/Math.PI+360)%360;
+  if(L<17||C<9&&L<27)return'black';if(C<7)return L>87?'white':'grey';if(L>80&&C<30&&!(h>45&&h<100&&C>12))return'pastel';
+  if(h>=33&&h<100&&C<36&&L>=58)return C<11?'smoke':'nude';if(C<21&&L>=27)return h>=25&&h<85&&L<58&&C>12?'brown':'smoke';
+  if(h>=335||h<16)return L>=56?'pink':'berry';if(h<45)return L<47&&C<46?(h<24?'berry':'brown'):L<=59?'red':h<30?'pink':'coral';
+  if(h<78)return L<56&&C<56?'brown':'orange';if(h<108)return L<58?'brown':'yellow';if(h<168)return'green';if(h<240)return'teal';if(h<297)return'blue';return'purple';}
 const wpick=(r,ent)=>{let s=0;for(const e of ent)s+=e[1];let x=r()*s;for(const e of ent)if((x-=e[1])<=0)return e[0];return ent.at(-1)[0];};
 const pick=(r,a)=>a[Math.floor(r()*a.length)];
 const R2=v=>Math.round(v*100)/100;
@@ -31,11 +34,6 @@ export function randomTexture(r,form,k){k=k||wpick(r,[[1,38],[2,47],[3,15]]);
   const av=CORE.map(b=>[b,FORM[form].bases[b]==='ok'?3:1]),parts={};let left=10;
   for(let i=0;i<k;i++){let id;do id=wpick(r,av);while(parts[id]);const v=i===k-1?left:Math.max(.5,Math.round(left*(.3+r()*.45)*2)/2);if(v<=0)break;parts[id]=v;left=R2(left-v);}
   return parts;}
-export function randomPigments(r,fam){const[,main,mod]=FAM[fam],o={},load=Math.exp(Math.log(.22)+r()*(Math.log(1.7)-Math.log(.22)));
-  const m=pick(r,main);o[m]=1;if(r()<.35||fam==='grey'){const q=pick(r,main);if(q!==m)o[q]=fam==='grey'?(q==='white'?1+r()*2:.3+r()*.4):.3+r()*.7;}
-  if(fam==='lavender')o.white=.6+r()*1.6;
-  for(let i=Math.floor(r()*3.4);i>0;i--){const q=pick(r,mod);if(!o[q])o[q]=['black','blue','violet','cyan','green'].includes(q)?.04+r()*.18:.12+r()*.65;}
-  let s=0;for(const i in o)s+=o[i];for(const i in o)o[i]=Math.max(.01,R2(o[i]/s*load));return o;}
 export const nameOf=(lab,list=NAMES)=>list.map(n=>[deltaE(lab,n.lab),n]).sort((a,b)=>a[0]-b[0])[0];
 export function describe(lab){const[d,n]=nameOf(lab),q=[],e=[];
   if(d>2.5){const dl=lab[0]-n.lab[0],dc=Math.hypot(lab[1],lab[2])-Math.hypot(n.lab[1],n.lab[2]),wa=(lab[2]-n.lab[2])-(lab[1]-n.lab[1])*.35;
@@ -47,20 +45,26 @@ export function describe(lab){const[d,n]=nameOf(lab),q=[],e=[];
 export const CONDS={
 noglit:{vi:'không có nhũ',en:'no glitter',ok:(f,a)=>a.props.shimmer<8&&a.props.metal<12},noorange:{vi:'không ánh cam',en:'no orange tone',ok:(f,a)=>{const h=Math.atan2(a.bulkLab[2],a.bulkLab[1])*180/Math.PI;return!(h>38&&h<85);}},
 notmatte:{vi:'đừng quá lì',en:'not too matte',ok:(f,a)=>a.props.gloss>=26},notgloss:{vi:'đừng quá bóng',en:'not too shiny',ok:(f,a)=>a.props.gloss<=72},
-nowhite:{vi:'không dùng pigment trắng',en:'no white pigment',ok:f=>!(f.parts.white>1e-6)},noblack:{vi:'không dùng pigment đen',en:'no black pigment',ok:f=>!(f.parts.black>1e-6)},
+nowhite:{vi:'không dùng màu trắng',en:'no white pigment',ok:f=>!(f.parts.white>1e-6||f.parts.c_white>1e-6)},noblack:{vi:'không dùng màu đen',en:'no black pigment',ok:f=>!(f.parts.black>1e-6||f.parts.c_black>1e-6)},
 cover:{vi:'phải che được môi thâm',en:'must cover dark lips',ok:(f,a)=>a.props.coverage>=62},sheer:{vi:'vẫn thấy môi thật bên dưới',en:'my own lips must show through',ok:(f,a)=>a.props.coverage<=58},
-nothick:{vi:'đừng đặc quá',en:'not too thick',ok:(f,a)=>a.props.visc<=64},few:{vi:'tối đa 3 loại pigment',en:'at most 3 pigments',ok:f=>PIGMENTS.filter(p=>f.parts[p.id]>1e-6).length<=3},last:{vi:'phải lưu màu',en:'must stain',ok:(f,a)=>a.props.stain>=42},nooil:{vi:'không dùng nền dầu',en:'no oil base',ok:f=>!(f.parts.oil>1e-6)}};
+nothick:{vi:'đừng đặc quá',en:'not too thick',ok:(f,a)=>a.props.visc<=64},few:{vi:'tối đa 3 màu gốc',en:'at most 3 pigments',ok:f=>[...PIGMENTS,...PURE].filter(p=>f.parts[p.id]>1e-6).length<=3},last:{vi:'phải lưu màu',en:'must stain',ok:(f,a)=>a.props.stain>=42},nooil:{vi:'không dùng nền dầu',en:'no oil base',ok:f=>!(f.parts.oil>1e-6)}};
 export const TEXKEYS=['gloss','coverage','visc'];
 const feel=(r,k,v)=>{const b=FEEL[k].find(x=>v<x[0]),i=Math.floor(r()*b[1].length);return[b[1][i],b[2][Math.min(i,b[2].length-1)]];};
 /** A visitor picked at random, skipping the people who came by lately. */
 export function makeClient(r,avoid=[]){return JSON.parse(JSON.stringify(pick(r,CLIENTS.filter(c=>!avoid.includes(c.id)))));}
-/** The nearest recipe that can be made with whole grams, so every request can be met exactly by tapping. */
-export function wholeGrams(f){const ref=analyse(f),ids=Object.keys(f.parts).filter(k=>f.parts[k]>0),bt=ids.reduce((s,k)=>s+(ING[k].kind==='base'?f.parts[k]:0),0);let best=null,bs=1e9;
-  for(let n=2;n<=9;n++){const g={};for(const k of ids)g[k]=Math.max(1,Math.round(f.parts[k]/bt*n*gramOf(ids.find(i=>ING[i].kind==='base'))/gramOf(k)));const q=fromGrams(g,f.form),a=analyse(q),s=deltaE(a.bulkLab,ref.bulkLab)+Math.abs(a.props.gloss-ref.props.gloss)*.15+Object.values(g).reduce((x,y)=>x+y,0)*.45;if(s<bs){bs=s;best=q;}}return best;}
-export function fromGrams(g,form){const f=newFormula(form);for(const k in g)add(f,k,g[k]*gramOf(k));return f;}
-function recipe(r,form,fam,opts={}){for(let n=0;n<60;n++){let f=newFormula(form,randomTexture(r,form,opts.k));if(!opts.nocolor){const p=randomPigments(r,fam);for(const k in p)add(f,k,p[k]);}
-    if(opts.glit){add(f,pick(r,EFFECTS).id,R2(.2+r()*.5));}
-    f=wholeGrams(f);if(!validate(f).ok)continue;if(!opts.nocolor&&analyse(f).props.coverage<8)continue;return f;}return null;}
+/** Plays back a list of bench moves: ['add', id] puts 1 g down, ['half'] keeps one half, ['mix', steps] pours in a second heap. Returns parts. */
+export function replay(steps){const p={};for(const[k,x]of steps){if(k==='add')p[x]=(p[x]||0)+gramOf(x);else if(k==='half')for(const i in p)p[i]/=2;else{const q=replay(x);for(const i in q)p[i]=(p[i]||0)+q[i];}}return p;}
+export const taps=steps=>steps.reduce((n,[k,x])=>n+(k==='mix'?taps(x):1),0);
+/** One imaginary session at the bench. The customer's colour is whatever comes out, so it can always be made again. */
+function session(r,form,fam,o={}){const lead=Object.entries(FAM[fam][1]).map(([k,w])=>['c_'+k,w]),tone=(n,l=lead)=>{const s=[];for(let i=0;i<n;i++){const id=wpick(r,l);for(let g=1+Math.floor(r()*2.4);g>0;g--)s.push(['add',id]);}return s;},
+    base=n=>{const t=randomTexture(r,form,Math.min(n,wpick(r,[[1,38],[2,47],[3,15]]))),l=Object.entries(t),s=l.map(([k])=>['add',k]);while(s.length<n)s.push(['add',wpick(r,l)]);return s;};
+  const s=[...base(1+Math.floor(r()*4)),...tone(1+Math.floor(r()*2.6))];
+  if(r()<.4){s.push(['half']);if(r()<.25)s.push(['half']);s.push(...tone(1));if(r()<.35)s.push(...base(1));if(r()<.2)s.push(['half'],...tone(1));}
+  if(r()<.1){const m=[...base(1),...tone(1)];if(r()<.5)m.push(['half']);s.push(['mix',m]);}
+  if(o.glit){const id=pick(r,EFFECTS).id;for(let i=1+Math.floor(r()*3);i>0;i--)s.push(['add',id]);}
+  return s;}
+function recipe(r,form,fam,o={}){for(let n=0;n<260;n++){const steps=session(r,form,fam,o);if(taps(steps)>14)continue;const f=newFormula(form,replay(steps)),g=gramsIn(f.parts);if(g<1||g>10)continue;
+    const a=analyse(f);if(familyOf(a.bulkLab)!==fam||a.props.coverage<8||!validate(f).ok)continue;return{f,steps};}return null;}
 function voice(r,v,occ,cl,tx,xs,L,e){const g=k=>pick(r,v[k+(e?'e':'')]),out=[];const cap=s=>s[0].toUpperCase()+s.slice(1);
   if(cl)out.push(g('c').replace('{C}',cap(cl)).replace('{c}',cl));if(tx)out.push(g('t').replace('{t}',tx));return out;}
 export function makeOrder(seed,hist=[],opts={}){
@@ -68,17 +72,17 @@ export function makeOrder(seed,hist=[],opts={}){
   for(let tries=0;tries<80;tries++){
     const cnt=(k,v,n)=>recent.slice(-n).filter(h=>h[k]===v).length,shy=l=>wpick(r,l.map(([k,w])=>[k,w*Math.pow(.4,cnt('type',k,5)+cnt('show',k,3))]));
     const type=opts.type||(cls==='color'?shy([...SHOW,['creative',1]]):cls==='hard'?shy(HARD):cls);
-    const fam=wpick(r,Object.entries(FAM).map(([k,v])=>[k,v[0]*(LIPFAMS.includes(k)?1:.62)*Math.pow(LIPFAMS.includes(k)?.66:.4,cnt('fam',k,LIPFAMS.includes(k)?6:12))]));
+    const fam=wpick(r,Object.entries(FAM).map(([k,v])=>[k,v[0]*Math.pow(.45,cnt('fam',k,9))]));
     const form=wpick(r,[['solid',34],['liquid',44],['pot',22]].map(([k,w])=>[k,w*Math.pow(.6,cnt('form',k,3))]));
     // one extra wish for "special" clients: a rule, a sparkle, a product form or a way of wearing it
     const extra=type==='cond'?wpick(r,[['rule',5],['effect',2.5],['form',2],['style',2]]):type==='full'&&r()<.4?'effect':null,glit=extra==='effect';
-    let f=recipe(r,form,fam,{glit}),given=null;if(!f)continue;
-    if(type==='custom'){const n=2+Math.floor(r()*3),all=[];for(let i=0;i<n;i++){const q=recipe(r,form,i?wpick(r,Object.entries(FAM).slice(0,10).map(([k,v])=>[k,v[0]])):fam);if(q)all.push(q);}
-      if(all.length<2)continue;const use=2+(all.length>2&&r()<.3?1:0);f=newFormula(form);for(let i=0;i<use;i++)pour(f,all[i],1+Math.floor(r()*4));if(!validate(f).ok)continue;
+    const made=recipe(r,form,fam,{glit});if(!made)continue;let{f,steps}=made,given=null;
+    if(type==='custom'){const n=2+Math.floor(r()*3),all=[];for(let i=0;i<n;i++){const q=recipe(r,form,i?wpick(r,Object.entries(FAM).map(([k,v])=>[k,v[0]])):fam);if(q)all.push(q.f);}
+      if(all.length<2)continue;const use=2+(all.length>2&&r()<.3?1:0);f=newFormula(form);for(let i=0;i<use;i++)pour(f,all[i],(1+Math.floor(r()*4))*total(all[i])/gramsIn(all[i].parts));if(!validate(f).ok)continue;steps=null;
       given=all.map((q,i)=>({id:'given'+i,given:true,name:'#'+(i+1),f:q})).sort(()=>r()-.5);given.forEach((g,i)=>g.name='#'+(i+1));}
     const a=analyse(f),lab=a.bulkLab,p=a.props,texk=a.share.slice(0,2).map(x=>x[0]).sort().join('+');
     if(recent.slice(-6).some(h=>deltaE(h.lab,lab)<9)||recent.some(h=>h.texk===texk&&deltaE(h.lab,lab)<14)||cnt('texk',texk,5)>0&&tries<50)continue;
-    const o={id:'O'+seed.toString(36),seed,type,cls,fam,form:null,recipe:f,conds:[],style:'full'};
+    const o={id:'O'+seed.toString(36),seed,type,cls,fam:familyOf(lab),form:null,recipe:f,...(steps?{steps}:{}),conds:[],style:'full'};
     const hasC=cls!=='texture',hasT=cls==='texture'||cls==='both'||['full','recreate'].includes(type)||type==='cond'&&r()<.3;
     // ---- colour: always shown in one clear way ----
     let cv,ce;const d=describe(lab),show=cls==='color'&&type!=='color'?type:type==='both'||type==='cond'?shy(SHOW):type==='full'?'hex':'visual';
@@ -119,7 +123,7 @@ export function makeOrder(seed,hist=[],opts={}){
       s.push(...b);const z=(e?v.ene:v.end)[en];if(z&&bye)s.push(z);return s.join(' ');};
     o.voice=v.id;o.say={vi:say(0),en:say(1)};o.client=makeClient(r,[...recent.slice(-10).map(h=>h.base),o.model]);
     o.level={color:1,texture:1,both:2,cond:3,hard:4}[cls]+(show==='hex'&&cls!=='hard'||type==='applied'||type==='full'?1:0);
-    o.hist={lab,fam,form,texk,type,show,voice:v.id,occ:useOcc?oi:-1,theme:o.theme,base:o.client.base,name:o.client.name};
+    o.hist={lab,fam:o.fam,form,texk,type,show,voice:v.id,occ:useOcc?oi:-1,theme:o.theme,base:o.client.base,name:o.client.name};
     best=o;break;}
   return best||makeOrder((seed*48271+11)%2147483647,hist.slice(-6),opts);}
 export const freshSeed=()=>{const a=new Uint32Array(1);globalThis.crypto.getRandomValues(a);return a[0]%2147483646+1;};

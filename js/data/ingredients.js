@@ -28,8 +28,20 @@ P('violet','Tím','Purple','#6A3A9C',10,'Khử vàng, thêm tím','Cancels yello
 P('blue','Xanh Dương','Blue','#2B3F9E',9,'Làm màu lạnh đi','Cools the shade'),
 P('cyan','Xanh Cyan','Cyan','#1497BC',9,'Lạnh, khử cam','Cancels orange'),
 P('green','Xanh Lá','Green','#2F8F4E',10,'Khử đỏ','Cancels red')];
-/** The nine everyday shades; the other pigments sit under "more colours". */
-export const BASIC=['white','black','red','pink','orange','yellow','brown','violet','blue'];
+// The list above is kept only so that lipsticks saved by earlier versions still look the same. It is never offered.
+const Q=(id,vi,en,hex,s,tvi,ten)=>({...P(id,vi,en,hex,s,tvi,ten),paste:true,load:.07,p:{gloss:36,visc:56}});
+/** The nine colours of the tray: soft pastes, 1 g each. Every other shade has to be mixed.
+ *  s = tinting strength of a gram. White is strong and opaque; black, blue and the reds are held back so that one gram steers a normal mix without ruining it. */
+export const PURE=[
+Q('c_white','Trắng','White','#FFFFFF',20,'Làm sáng và đục màu','Lightens, more opaque'),
+Q('c_black','Đen','Black','#121212',.1,'Làm tối và trầm màu','Darkens and mutes'),
+Q('c_red','Đỏ','Red','#EF2020',1.6,'Đỏ tươi, ấm','Bright warm red'),
+Q('c_yellow','Vàng','Yellow','#FFDB00',14,'Kéo về cam hoặc xanh lá','Leads to orange or green'),
+Q('c_blue','Xanh dương','Blue','#2541D9',.8,'Làm lạnh, kéo về tím','Cools, leads to purple'),
+Q('c_magenta','Magenta','Magenta','#E50083',1.2,'Hồng tím lạnh','Cool pink-purple'),
+Q('c_cyan','Cyan','Cyan','#00BBD4',6,'Lạnh và trong, bớt cam','Cool, cancels orange'),
+Q('c_green','Xanh lá','Green','#259447',2.2,'Bớt đỏ, trầm màu','Cancels red'),
+Q('c_brown','Nâu','Brown','#77432A',2,'Ngả màu đất, bớt rực','Earthy, less vivid')];
 // ---- 14 lip bases + 2 helpers. Only the six in CORE are offered; the rest keep old saved lipsticks working. p = internal properties 0-100, coat = natural film thickness,
 // look = how it moves and looks in the cup. Colour stays near-clear: optics do the talking.
 const B=(id,vi,en,adj,noun,hex,s,coat,p,look,tvi,ten,o={})=>({id,kind:'base',vi,en,adj,noun,hex,s,coat,p:{gloss:p[0],visc:p[1],soft:p[2],blur:p[3],stain:p[4],spread:p[5],milk:p[6],firm:p[7]},look:{elastic:look[0],foam:look[1],grain:look[2],creep:look[3]},tipVi:tvi,tipEn:ten,dark:.5,...o});
@@ -72,7 +84,7 @@ export const FXCOL=[['',['Bạc','Silver'],'#E4E4EC'],['gold',['Vàng','Gold'],'
 const TINTED=FX.slice(0,4).flatMap(([id,n])=>{const b=GLITTERS.find(g=>g.id===id);return FXCOL.slice(1).map(([c,cn,hex,rgb])=>({...b,id:id+'_'+c,vi:n[0]+' '+cn[0].toLowerCase(),en:cn[1]+' '+n[1].toLowerCase(),hex,rgb}));});
 /** Everything the effects tray can give. */
 export const EFFECTS=[...FX.map(([id])=>GLITTERS.find(g=>g.id===id)),...TINTED];
-export const INGREDIENTS=[...BASES,...HELPERS,...PIGMENTS,...GLITTERS,...TINTED];
+export const INGREDIENTS=[...BASES,...HELPERS,...PIGMENTS,...PURE,...GLITTERS,...TINTED];
 export const ING=Object.fromEntries(INGREDIENTS.map(i=>[i.id,i]));
 /** Continuous pair interactions: effect × 4·a·b (peaks when two bases are equal). */
 export const PAIRS=[
@@ -80,7 +92,10 @@ export const PAIRS=[
 ['matte','creamy',{blur:34,soft:12,visc:-4,gloss:-5}],['creamy','gloss',{gloss:-7,blur:-6,spread:6}],['matte','gloss',{gloss:-6,blur:14}],['matte','milky',{blur:26,visc:6,foam:.45}],['creamy','milky',{soft:12,blur:14,foam:.3}],['matte','jelly',{visc:18,blur:16,gloss:-8}],['matte','water',{stain:16,blur:10}],['creamy','water',{stain:8,spread:8}],['creamy','jelly',{visc:8,soft:8}],['gloss','water',{gloss:12,visc:-4,spread:12}],['gloss','milky',{gloss:4}],['jelly','water',{stain:10,visc:8}],['milky','water',{stain:6,milk:6}],
 ['matte','oil',{gloss:-8,soft:-6}],['velvet','mousse',{blur:8,soft:6}],['gloss','jelly',{gloss:7,visc:4}],['gloss','oil',{gloss:5,spread:5}],
 ['milky','jelly',{milk:5,soft:4}],['water','gel',{stain:6}],['water','oil',{stain:-14,visc:6}],['butter','balm',{soft:6,spread:4}],['mud','water',{visc:-10,stain:8}],['creamy','mousse',{soft:6,blur:4}],['satin','velvet',{blur:5}]];
-/** One tap is always 1 g. A gram of colour is ready-diluted in its pot, so it holds much less pure pigment than a gram of base holds base.
- *  This is what 1 g of each kind weighs in the mixing model. */
-export const GRAM={base:.6,pigment:.04,glitter:.06};
-export const gramOf=id=>GRAM[ING[id].kind]||GRAM.base;
+/** One tap is always 1 g. This is what a gram of each kind weighs in the mixing model; bases and colours take up the same room on the plate. */
+export const GRAM={base:.5,pigment:.5,glitter:.05};
+export const gramOf=id=>{const i=ING[id];return i.kind==='pigment'&&!i.paste?.04:GRAM[i.kind]||GRAM.base;};
+/** Weight in grams of a set of parts. */
+export const gramsIn=parts=>{let s=0;for(const k in parts)s+=parts[k]/gramOf(k);return s;};
+/** Everything that can be tapped in the tray. */
+export const TRAY=new Set([...CORE,...PURE.map(p=>p.id),...EFFECTS.map(p=>p.id)]);

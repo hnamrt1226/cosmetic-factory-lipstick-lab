@@ -1,0 +1,76 @@
+// Swatch studio beside the plate: what the client wants, what was just tested, and how far apart they are.
+// A tested sample is a frozen copy of the formula. Mixing on never changes it, and only its formula is scored.
+import{G,save,lastClient,texName}from'./game.js';import{h,L,icon,btn,seg,toast,loop}from'./dom.js';
+import{Paper,quickStroke,swatchPic,swipePaint,plainPaint,bodyPaint}from'../render/swatch.js';import{FaceView,wearing}from'./face-view.js';import{limbSurface}from'../render/limb.js';import{paintOf}from'../render/surface.js';
+import{analyse,total}from'../core/formula.js';import{hexToLin,hexToLab,deltaE,clamp}from'../core/color.js';import{live,similarity,colorHints}from'../core/scoring.js';import{STYLES}from'../core/orders.js';import{SKIN_TYPES}from'../data/clients.js';import{sfx,buzz}from'../audio/sfx.js';import{bars}from'./screens-main.js';
+const norm=f=>{const t=total(f)||1,parts={};for(const k in f.parts)if(f.parts[k]/t>1e-5)parts[k]=f.parts[k]/t;return{form:f.form||'liquid',parts,...(f.override?{override:f.override}:{})};};
+export const differs=(a,b)=>{const x=analyse(a),y=analyse(b);return deltaE(x.bulkLab,y.bulkLab)>.8||['gloss','coverage','visc','shimmer','metal'].some(k=>Math.abs(x.props[k]-y.props[k])>2.5);};
+const memo=new WeakMap();
+/** Colour, texture and overall for one formula, or null when the client keeps the wish secret. */
+export function marks(o,tgt,f){if(memo.has(f)&&memo.get(f).o===(o||tgt))return memo.get(f).r;let r=null;const a=analyse(f);if(tgt){const p=similarity(a.bulkLab,hexToLab(tgt.hex));r={color:p,all:p,hints:colorHints(a.bulkLab,hexToLab(tgt.hex))};}
+  else if(o&&!o.hidden){const q=live(o,f,o.applied?wearing(o.client,{f},40,24,'lips').measure(paintOf(o.recipe)):undefined),v=x=>x==null?null:Math.round(x*1000)/10;r={color:v(q.S.color),tex:v(q.S.texture),all:q.pct,mult:q.mult,hints:q.hints};}memo.set(f,{o:o||tgt,r});return r;}
+/** What may be shown of the wish: never more than the client gave away. */
+function wish(o,tgt){if(tgt){const l=hexToLin(tgt.hex);return{p:[plainPaint(l)],lin:l,hex:tgt.hex};}if(!o)return null;if(o.hidden)return{ask:L('Khách giữ bí mật','The client keeps it secret')};
+  const c=o.color,a=analyse(o.recipe),fx=o.effect?{sh:a.props.shimmer/100,mt:a.props.metal/100,gc:a.glitter,sz:a.size}:{};if(!c)return o.tex||o.effect?{p:[o.tex?bodyPaint(o.recipe):plainPaint(hexToLin('#C79A90'),fx)],note:L('Chỉ xem chất, màu tùy bạn','Texture only, any colour')}:null;
+  if(c.show==='words')return{ask:L('Khách chỉ tả bằng lời','Described in words only')};if(c.hexes)return{p:c.hexes.map(x=>plainPaint(hexToLin(x))),note:L(c.name)};return{p:[o.tex?swipePaint(o.recipe):plainPaint([...a.bulk],fx)],lin:[...a.bulk],hex:c.hex};}
+const LET=['A','B','C'];
+export function studio(o,tgt,io){const s=G.s,w=wish(o,tgt);let tab=o?.applied?'lips':'paper',split=false,div=.5,brush=null,style=o?.style||'full',skin=G.skinTone??1,act=s.samples.find(x=>x.k===G.actK)||s.samples.at(-1)||null,sv=null,rows=0,open=false,dead=false,stale=false;
+  const log=G.paper||(G.paper=[]);
+  const cvA=h('div.zc'),cvB=h('div.zc',{role:'img','aria-label':L('Giấy thử son của bạn','Your test paper')}),ask=h('p.zh',L('Lấy son từ bảng và quẹt thử tại đây','Pick up lipstick from the plate and swipe it here')),cap=h('span.zl');
+  const zA=h('div.szone.za',h('span.zl',L('Khách muốn','Wanted')),cvA),zB=h('div.szone.zb',cap,cvB,ask),zC=h('div.szone.zs',{hidden:true}),zO=h('div.szone.zo',{hidden:true}),card=h('div.card',w?zA:null,zB,zC,zO),flat=h('div.flat'),marksEl=h('div.marks'),barsEl=h('div.stbars'),tip=h('p.st-tip',{role:'status'}),hist=h('div.hist'),under=h('div.st-under');
+  let A=null,B=null,stroke=null,q=[];const dpr=Math.min(2,Math.max(1.5,devicePixelRatio||1)),size=e=>[Math.max(40,e.clientWidth),Math.max(24,e.clientHeight)],geo=(a,b)=>Math.min(b*.36,a*.12);
+  // ---- drawing ----
+  /** On a low card the stroke sits under its label. */
+  const lie=(a,b)=>b<100?{R:Math.min(geo(a,b),b*.3),y:b*.62}:{R:geo(a,b)};
+  function drawA(){if(!w||!cvA.clientWidth)return;const[a,b]=size(cvA);if(w.ask){cvA.replaceChildren(h('div.sec',h('b','?'),h('span',w.ask)));return;}A=new Paper(a,b,dpr);const n=w.p.length;w.p.forEach((p,i)=>quickStroke(A,p,n>1?{y:b*(i+.5)/n,R:b/n*.4}:lie(a,b)));A.render();cvA.replaceChildren(A.cv,...(w.note?[h('small.zn',w.note)]:[]));}
+  const paintSmp=x=>swipePaint(x.f,x.streaks);
+  function replay(){if(!cvB.clientWidth)return;const[a,b]=size(cvB);B=new Paper(a,b,dpr);for(const l of log){const p=paintSmp(l.smp);if(l.quick)quickStroke(B,p,lie(a,b));else{B.start(p,l.R,a*1.1,l.seed);for(const[x,y]of l.pts)B.to(x*a,y*b);B.dot();}}B.render();cvB.replaceChildren(B.cv);ask.hidden=!!log.length;}
+  function drawC(){if(zC.hidden||!zC.clientWidth)return;const[a,b]=size(zC),like=f=>o?.tex?{g:analyse(f).props.gloss/100}:{},P=(l,k)=>{const z=new Paper(a,b,dpr);quickStroke(z,plainPaint([...l],k),{R:Math.min(b*.38,a*.17)});return z.render();},l=P(w.lin,o?like(o.recipe):{}),r=act&&P(analyse(act.f).bulk,like(act.f)),line=h('i.div',{style:{left:div*100+'%'}});
+    if(r)l.style.clipPath=`inset(0 ${100-div*100}% 0 0)`;zC.replaceChildren(...(r?[r]:[]),l,...(r?[line,h('span.zl',L('Khách muốn','Wanted')),h('span.zl.rt',L('Của bạn','Yours'))]:[h('p.zh',L('Quẹt một mẫu để ghép đôi','Swipe a sample to compare'))]));
+    zC.onpointerdown=e=>{if(!r)return;try{zC.setPointerCapture(e.pointerId);}catch{}const mv=e=>{const q=zC.getBoundingClientRect();div=clamp((e.clientX-q.left)/q.width,.06,.94);l.style.clipPath=`inset(0 ${100-div*100}% 0 0)`;line.style.left=div*100+'%';};mv(e);zC.onpointermove=mv;zC.onpointerup=zC.onpointercancel=()=>{zC.onpointermove=null;};};}
+  function drawO(){if(zO.hidden)return;if(tab==='lips'){sv?.destroy();sv=null;const f=act?.f,box=zO.clientWidth,H=Math.max(90,zO.clientHeight),two=o?.applied&&w?.p,ww=two?box/2-4:box,pic=(p,t)=>{const c=wearing(lastClient(),p,Math.round(ww*1.5),Math.round(H*1.5),'lips',{style});c.className='pic';return h('figure',c,h('figcaption',t));};zO.replaceChildren(...(two?[pic({f:o.recipe},L('Khách muốn','Wanted'))]:[]),pic(f&&{f},f?L('Của bạn','Yours'):L('Môi khách','Client lips')));}
+    else if(!sv){zO.replaceChildren();const host=h('div.facev');zO.append(host);const S=G.skinS?.t===skin?G.skinS.S:limbSurface('arm',SKIN_TYPES[skin][3],1);G.skinS={t:skin,S};sv=new FaceView(host,{surface:S,uw:520,uh:360,need:()=>toast(L('Chưa có son để thử','Nothing to test yet'))});sv.pad={t:0,b:0};sv.tool='finger';sv.k=1.5;sv.S.assist=false;sv.opt={...sv.opt,hard:.35,amount:2.4};sv.view('close',true);
+      host.addEventListener('pointerdown',()=>{const x=take();if(x)sv.setProduct({f:x.f,streaks:x.streaks});},{capture:true});}}
+  function skinRow(x){sv.setProduct({f:x.f,streaks:x.streaks});const S=sv.S,p=sv.paint;if(rows>2){S.clear();rows=0;}S.startStroke('finger');const y=112+rows++*62;let a=[120,y];for(let i=1;i<=14;i++){const b=[120+i*19,y+Math.sin(i*.4)*4];S.stroke(...a,...b,'finger',{size:1.7,press:.8,amount:2.2,hard:.6},{...p,app:{...p.app,creep:0}});a=b;}sv.redraw=true;}
+  // ---- samples ----
+  /** Freezes what the brush holds, or the heap in use when the brush is clean. */
+  function take(){const c=brush||io.cur();if(!c){toast(L('Trên đĩa chưa có son','The plate is empty'));return null;}const f=norm(c.f),st=c.streaks||null;let x=[...s.samples].reverse().find(z=>!differs(z.f,f)&&!z.streaks===!st);
+    if(!x){x={f,streaks:st,pin:false,g:c.g||0};if(s.samples.length>2){const i=s.samples.findIndex(z=>!z.pin);if(i<0){toast(L('Cả 3 mẫu đều đã ghim, bỏ ghim một mẫu để lưu mẫu mới','All 3 samples are pinned; unpin one to keep new ones'));x.k='';}else s.samples.splice(i,1);}if(x.k===undefined){x.k=LET.find(k=>!s.samples.some(z=>z.k===k));s.samples.push(x);}}
+    act=x;G.actK=x.k;stale=false;save();return x;}
+  function quick(x){x=x||take();if(!x)return;act=x;G.actK=x.k;if(tab==='skin'&&sv)skinRow(x);else{log.length=0;log.push({smp:x,quick:true});if(tab==='paper'&&!split)replay();}sfx.rub('cream',.5);setTimeout(()=>sfx.quiet(),220);buzz(6);all();}
+  function all(){if(split)drawC();if(tab==='lips')drawO();info();}
+  function info(){const a=act&&analyse(act.f),m=act&&marks(o,tgt,act.f),row=(t,v,big)=>v==null?null:h('div.mrk',{cls:big?'big':''},h('span',t),h('b',Math.round(v)+'%'));
+    cap.textContent=act?L('Của bạn','Yours')+(act.k?' ('+act.k+')':''):L('Của bạn','Yours');
+    flat.replaceChildren(...(w?.hex?[h('i',{style:{background:w.hex},title:L('Khách muốn','Wanted')})]:[]),h('i',{cls:act?'':'none',style:act?{background:a.bulkHex}:{},title:L('Của bạn','Yours')}));
+    const several=m&&(m.color!=null&&m.tex!=null||m.mult<1);marksEl.replaceChildren(...(m?[row(L('Màu sắc','Colour'),m.color),row(L('Chất son','Texture'),m.tex),several?row(L('Tổng thể','Overall'),m.all,true):null].filter(Boolean):[h('span.meta',!act?(o||tgt?L('Quẹt thử để chấm điểm','Swipe to see the match'):L('Quẹt thử để xem màu','Swipe to see the colour')):o?.hidden?L('Khách chỉ chấm khi nhận son','Scored only at hand-over'):texName(act.f))]));
+    barsEl.replaceChildren(...(!o||o.tex&&!o.hidden?[bars(a?.props,o?.tex||null,{cls:'mini',only:true})]:[]));
+    const hs=(m?.hints||[]).slice(0,2).map(x=>L(x));tip.textContent=!act?'':stale?L('Son trên đĩa đã khác mẫu này, quẹt lại để so','The plate has changed since this sample'):!s.hints?texName(act.f):hs.length?hs.join('. '):m&&m.all>=95?L('Rất khớp với yêu cầu','A great match'):texName(act.f);tip.classList.toggle('stale',stale);el.classList.toggle('need',!!io.cur()&&(!act||stale));
+    hist.replaceChildren(...LET.map(k=>{const x=s.samples.find(z=>z.k===k);if(!x)return h('span.hs.empty',k);const mm=marks(o,tgt,x.f),b=h('button.hs',{type:'button',cls:x===act?'on':'','aria-label':L('Mẫu ','Sample ')+k,onclick:()=>{sfx.click();if(x===act)menu(x);else{brush=null;stale=false;quick(x);changed();}}},x.cv||(x.cv=swatchPic(paintSmp(x),62,24)),h('span',k+(mm?' '+Math.round(mm.all)+'%':'')),x.pin?icon('heart',12):null);return b;}));}
+  // canvases must never reach the save file
+  const menu=x=>io.menu(x,{pin:()=>{x.pin=!x.pin;save();info();},del:()=>{const i=s.samples.indexOf(x);if(i>=0)s.samples.splice(i,1);if(act===x)act=null;for(let j=log.length-1;j>=0;j--)if(log[j].smp===x)log.splice(j,1);save();replay();all();},back:()=>io.restore(x)});
+  function wipe(){sfx.wipe();if(tab==='skin'&&sv){sv.clear();rows=0;}else{log.length=0;replay();}}
+  // ---- free strokes ----
+  const at=(x,y)=>{const r=cvB.getBoundingClientRect();return[(x-r.left)*B.w/r.width,(y-r.top)*B.h/r.height];},inside=(x,y)=>{const r=cvB.getBoundingClientRect();return!zB.hidden&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;};
+  function begin(x,y){if(!B)replay();const smp=take();if(!smp||!B)return false;if(log.length>30)log.splice(0,1);const p=at(x,y),R=clamp(B.h*.17,8,19);stroke={smp,R,seed:Math.random()*50,pts:[]};B.start(paintSmp(smp),R,B.w*1.1,stroke.seed);q=[p];ask.hidden=true;info();buzz(5);return true;}
+  const add=(x,y)=>q.push(at(x,y));
+  function flush(){if(!stroke||!q.length)return;let l=stroke.pts.at(-1);for(const p of q){const z=[p[0]/B.w,p[1]/B.h];if(l&&Math.hypot((z[0]-l[0])*B.w,(z[1]-l[1])*B.h)<1.2)continue;l=z;stroke.pts.push(z);B.to(...p);}q=[];}
+  function end(){if(!stroke)return;flush();B.dot();B.render();log.push(stroke);stroke=null;sfx.quiet();}
+  cvB.style.touchAction='none';cvB.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();try{cvB.setPointerCapture(e.pointerId);}catch{}begin(e.clientX,e.clientY);});cvB.addEventListener('pointermove',e=>{if(!stroke)return;for(const z of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e])add(z.clientX,z.clientY);sfx.rub('lip',.5);});for(const k of['pointerup','pointercancel'])cvB.addEventListener(k,end);
+  const stop=loop(()=>{if(stroke&&q.length){flush();B.render();}});
+  // ---- frame ----
+  const bSplit=h('button.sb',{type:'button',onclick:()=>{sfx.click();split=!split;lay();}},icon('split',19),h('span',L('Ghép đôi','Side by side'))),bWipe=h('button.sb',{type:'button',onclick:wipe},icon('wipe',19),h('span',L('Lau giấy','Wipe'))),bQ=h('button.sb.go',{type:'button',onclick:()=>{brush=null;changed();quick();}},icon('brush',19),h('span',L('Quẹt nhanh','Quick swipe'))),bOpen=h('button.sb.exp',{type:'button','aria-label':L('Mở rộng bàn thử','Open the swatch studio'),onclick:()=>{sfx.click();open=!open;el.classList.toggle('open',open);bOpen.classList.toggle('on',open);bOpen.lastChild.textContent=open?L('Về bàn trộn','Back to the plate'):L('Phóng to','Expand');bOpen.setAttribute('aria-label',open?L('Về bàn trộn','Back to the plate'):L('Mở rộng bàn thử','Open the swatch studio'));if(!open&&tab!=='paper'){tab='paper';tabs.set('paper');}lay();}},icon('zoom',19),h('span',L('Phóng to','Expand')));
+  const tabs=seg([['paper',L('Giấy','Paper')],['skin',L('Da','Skin')],['lips',L('Môi','Lips')]],tab,k=>{tab=k;split=false;lay();},'st-tabs');
+  const el=h('section.swst',{'aria-label':L('Bàn thử son','Swatch studio')},tabs,card,under,h('div.st-act',bQ,bWipe,w?.lin?bSplit:null,bOpen),h('div.st-sc',flat,marksEl),barsEl,tip,hist);
+  function lay(){const pap=tab==='paper';zA.hidden=!pap||split;zB.hidden=!pap||split;zC.hidden=!pap||!split;zO.hidden=pap;bSplit.classList.toggle('on',split);bSplit.hidden=!pap;bWipe.hidden=tab==='lips';if(tab!=='skin'){sv?.destroy();sv=null;}
+    under.replaceChildren(...(tab==='skin'?[h('div.tones',SKIN_TYPES.map((t,i)=>h('button.tone',{type:'button','aria-label':L(t[1],t[2]),title:L(t[1],t[2]),cls:i===skin?'on':'',style:{background:t[3]},onclick:()=>{sfx.click();skin=G.skinTone=i;sv?.destroy();sv=null;rows=0;lay();for(const x of s.samples)skinRow(x);}})))]:tab==='lips'?[seg([['full',L('Full môi','Full')],['gradient',L('Lòng môi','Inner')],['ombre','Ombre']],['full','gradient','ombre'].includes(style)?style:null,k=>{style=k;drawO();}),btn(L('Tự tay tô','Paint it on'),()=>act||io.cur()?io.trial(act?.f||io.cur().f):toast(L('Trên đĩa chưa có son','The plate is empty')),{cls:'sm'})]:[]));
+    requestAnimationFrame(()=>{if(dead)return;drawA();if(pap&&!split&&(!B||B.w!==size(cvB)[0]||B.h!==size(cvB)[1]))replay();drawC();drawO();});info();}
+  let rt;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!dead){if(stroke)end();lay();}},90);});ro.observe(card);
+  const changed=()=>io.brush?.(brush);
+  if(!log.length&&act)log.push({smp:act,quick:true});lay();
+  return{el,quick:()=>quick(),get brush(){return brush;},get sample(){return act;},
+    /** The brush has touched the plate at one spot. */
+    load(f){const t=norm(f);brush={f:t,streaks:null,g:0};changed();},
+    /** Carrying the brush from the plate to the paper in one movement. */
+    drag(e){const i=inside(e.clientX,e.clientY);if(i&&!stroke)begin(e.clientX,e.clientY);else if(stroke){if(i)add(e.clientX,e.clientY);else end();}},drop(){if(stroke)end();},
+    plate(){const c=io.cur();if(brush){brush=null;changed();}stale=!!(c&&act&&differs(c.f,act.f));info();},
+    destroy(){dead=true;stop();ro.disconnect();clearTimeout(rt);sv?.destroy();}};}

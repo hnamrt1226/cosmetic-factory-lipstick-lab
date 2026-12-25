@@ -17,7 +17,7 @@ export class Steel2D{
     for(let j=0;j<h;j++)for(let i=0;i<w;i++){const u=clamp(i/Q+.75,0,sw-1.001),v=clamp(j/Q+.75,0,sh-1.001),H0=ht(u,v),o=(j*w+i)*4,cx=x0+(i/Q|0),cy=y0+(j/Q|0),c=(cy*W+cx)*4;
       if(H0<.02){const sd=ht(Math.max(0,u-1.4),Math.max(0,v-1.9))-H0;if(sd>.4){D[o]=60;D[o+1]=42;D[o+2]=52;D[o+3]=Math.min(70,sd*22);}continue;}
       const gx=(ht(Math.min(sw-1.001,u+.6),v)-ht(Math.max(0,u-.6),v))/1.2*.62,gy=(ht(u,Math.min(sh-1.001,v+.6))-ht(u,Math.max(0,v-.6)))/1.2*.62,il=1/Math.sqrt(gx*gx+gy*gy+1),nx=-gx*il,ny=-gy*il,g=M[c+1],st=this.steel[(cy*Q)*SW+cx*Q];
-      const df=Math.max(.3,1+(.9-.25*g)*(nx*-.46+ny*-.62+il*.64-.64)),rx=nx*il*2,ry=ny*il*2,e=.1+(1-g)*.5,sp=(Math.exp(-(((rx+.27)/(.13+e))**2+((ry+.3)/(.09+e))**2)*1.6)+.35*Math.exp(-(((rx-.05)/.4)**2+((ry-.5)/(.05+e*.5))**2)))*(.03+.85*g*g);
+      const df=Math.max(.62,1+(.9-.25*g)*(nx*-.46+ny*-.62+il*.64-.64)),rx=nx*il*2,ry=ny*il*2,e=.1+(1-g)*.5,sp=(Math.exp(-(((rx+.27)/(.13+e))**2+((ry+.3)/(.09+e))**2)*1.6)+.35*Math.exp(-(((rx-.05)/.4)**2+((ry-.5)/(.05+e*.5))**2)))*(.03+.85*g*g);
       for(let k=0;k<3;k++)D[o+k]=G(lin[R[c+k]]*df+lin[T[c+k]]*st*(.92+.3*(1-il))+sp);D[o+3]=255*clamp((H0-.02)/.16);}
     this.top.getContext('2d').putImageData(im,x0*Q,y0*Q);}
   draw(view,time=0,tint=[1,1,1]){const p=this.pal,d=p.shade();if(d)this.paint(d);const x=this.x,[ox,oy,s]=view,w=p.W*s,h=p.H*s;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,this.cv.width,this.cv.height);x.save();x.shadowColor='rgba(92,56,71,.36)';x.shadowBlur=14*s;x.shadowOffsetX=3*s;x.shadowOffsetY=6*s;x.fillStyle='#ccc';x.beginPath();x.roundRect(ox,oy,w,h,20*s);x.fill();x.shadowColor='transparent';x.clip();x.imageSmoothingQuality='high';x.drawImage(this.base,ox,oy,w,h);x.drawImage(this.top,ox,oy,w,h);

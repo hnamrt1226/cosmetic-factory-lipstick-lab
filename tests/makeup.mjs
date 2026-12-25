@@ -1,5 +1,5 @@
 import{readFileSync}from'node:fs';import{inflateSync}from'node:zlib';
-import{photoField,place,ZONE}from'../js/render/photo.js';import{Surface,paintOf,M,G}from'../js/render/surface.js';import{CLIENTS as PEOPLE}from'../js/data/clients.js';import{MX,MY}from'../js/core/lips.js';import{toGam}from'../js/core/color.js';
+import{photoField,place,ZONE}from'../js/render/photo.js';import{Surface,paintOf,M,G,EDGE,featherOf}from'../js/render/surface.js';import{CLIENTS as PEOPLE}from'../js/data/clients.js';import{MX,MY}from'../js/core/lips.js';import{toGam}from'../js/core/color.js';
 let bad=0;const T=(n,ok,i='')=>{if(!ok)bad++;console.log((ok?'PASS ':'FAIL ')+n+'  '+i);};
 const D=new URL('../assets/lipstudio/',import.meta.url),CLIENTS=JSON.parse(readFileSync(new URL('customers.json',D)));
 /** Small PNG reader (8-bit RGB/RGBA), so the real portraits are tested without a browser. */
@@ -26,5 +26,13 @@ for(const[g,st]of[['inner','gradient'],['ombre','ombre']]){const s=mk();s.guide=
  s.startStroke();for(let i=0;i<8;i++)s.stroke(MX-60,MY+10,MX-20,MY+10,'pad',o);T('remover clears only where used',cov(s,(u,p)=>p===2&&u>-.8&&u<-.4)<.15);}
 {const s=mk();s.fill('full',red,1);const m=s.measure('full',red);T('perfect application measures as perfect',m.cover>.97&&m.colorDE<1.5&&m.smear<.01&&m.style>.93,JSON.stringify({c:m.cover,de:m.colorDE,s:m.style}));}
 {const s=mk();paint(s,red,'doe',-1,1,2);const m=s.measure('full',red);T('hand application can reach a full score',m.cover>.87&&m.style>.83&&m.colorDE<3,JSON.stringify({c:+m.cover.toFixed(2),s:+m.style.toFixed(2),e:+m.even.toFixed(2),de:+m.colorDE.toFixed(2)}));}
+// soft rim: only the picture changes, never the paint, and more coats must not sharpen it again
+{const s=mk(),al=()=>{s.dirty=[0,0,s.W-1,s.H-1];s.render();return Float32Array.from({length:s.n},(_,i)=>s.img.data[i*4+3]/255);},band=(a,lo,hi)=>{let t=0,n=0;for(let i=0;i<s.n;i++)if(s.part[i]&&s.rim[i]>=lo&&s.rim[i]<hi){t+=a[i];n++;}return t/n;};
+ Object.assign(EDGE,{style:'natural',soft:.5});s.fill('full',red,1);const one=al(),m1=s.f[M].slice();for(let k=0;k<6;k++)s.fill('full',red,1);const many=al();let dif=0;for(let i=0;i<s.n;i++)if(m1[i]>.2)dif=Math.max(dif,Math.abs(one[i]-many[i]));T('six more coats leave the rim as soft as one',dif<.02,dif.toFixed(3));
+ T('colour fades in from the outline',band(one,0,.01)<.12&&band(one,.02,.04)>.12&&band(one,.02,.04)<.85&&band(one,.12,.5)>.97,[band(one,0,.01),band(one,.02,.04),band(one,.12,.5)].map(x=>x.toFixed(2)).join(' '));
+ let step=0;for(let y=1;y<s.H-1;y++)for(let x=1;x<s.W-1;x++){const i=y*s.W+x;step=Math.max(step,Math.abs(many[i]-many[i+s.W]));}T('no hard cut anywhere along the rim',step<.42,step.toFixed(2));
+ const g0=s.f.map(a=>a.reduce((x,y)=>x+y,0)),q=s.measure('full',red),w={};for(const st of['defined','natural','soft','gradient']){EDGE.style=st;w[st]=band(al(),.02,.10);}T('defined > natural > soft blur > gradient',w.defined>w.natural&&w.natural>w.soft&&w.soft>w.gradient,JSON.stringify(w));T('the rim style changes neither paint nor score',s.f.every((a,c)=>a.reduce((x,y)=>x+y,0)===g0[c])&&JSON.stringify(s.measure('full',red))===JSON.stringify(q));
+ EDGE.style='natural';EDGE.soft=0;const a=band(al(),.02,.08);EDGE.soft=1;const b=band(al(),.02,.08);EDGE.soft=.5;T('softness slider works',a>b+.1,a.toFixed(2)+' > '+b.toFixed(2));
+ const fe=p=>featherOf({form:'liquid',parts:p});T('rim width follows the texture',fe({matte:1})<fe({creamy:1})&&fe({creamy:1})<fe({matte:1,creamy:1})&&fe({water:1})>.1&&Math.abs(fe({creamy:1,gloss:1})-.0725)<.01);}
 }
 if(bad)process.exitCode=1;

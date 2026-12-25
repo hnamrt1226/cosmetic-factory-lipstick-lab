@@ -7,12 +7,15 @@ Game pha son chơi ngay trên trình duyệt: trộn màu và chất son trên �
 ## Cách chơi
 
 1. Nhận khách và xem họ muốn màu gì, chất son ra sao.
-2. Chạm một nguyên liệu để lấy đúng 1 g, hoặc kéo nó thả vào chỗ bạn muốn trên đĩa. Nhấn giữ để xem công dụng.
-3. Kéo dao qua lại để trộn. Khung phía trên luôn cho thấy màu, môi khách và ba thanh chất son. Bấm Thử để tô lên môi bất cứ lúc nào.
-4. Chọn đống son ưng ý, đóng thành son thỏi, son lỏng hoặc son hũ.
-5. Tự tô bằng 8 dụng cụ rồi giao khách.
+2. Mỗi lần chạm một nguyên liệu là thêm đúng 1 g. Cũng có thể kéo nó thả vào chỗ bạn muốn trên đĩa. Nhấn giữ để xem công dụng.
+3. Kéo dao qua lại để trộn. Nút ½ Chia đôi cắt hỗn hợp thành hai nửa đúng bằng nhau, chia bao nhiêu lần cũng được, để lấy lượng nhỏ hơn 1 g. Bỏ hết để pha lại từ đầu; bấm Hoàn tác nếu lỡ tay.
+4. Dùng Cọ thử chấm vào đĩa rồi quẹt lên giấy cạnh vệt màu của khách, hoặc bấm Quẹt nhanh. Có thể thử trên giấy, trên da hoặc trên môi, và giữ lại ba mẫu gần nhất để so.
+5. Chọn đống son ưng ý, đóng thành son thỏi, son lỏng hoặc son hũ.
+6. Tự tô bằng 8 dụng cụ rồi giao khách. Chọn kiểu viền môi Rõ, Tự nhiên, Tán mờ hoặc Loang và kéo thanh Độ mềm viền; viền chỉ là cách hiển thị, không ảnh hưởng điểm.
 
 Trên điện thoại, một ngón điều khiển dụng cụ, hai ngón để phóng to và di chuyển.
+
+Khay chỉ có 9 màu gốc: Trắng, Đen, Đỏ, Vàng, Xanh dương, Magenta, Cyan, Xanh lá, Nâu. Mọi màu khách đặt đều pha được từ chúng.
 
 Có 6 chất son nền: Lì, Kem, Bóng, Thạch, Nước, Sữa. Trộn chúng với nhau sẽ ra Nhung, Satin, Bóng kính, Mousse và nhiều chất khác, tự ghi vào Sổ chất son trong Bộ sưu tập.
 

@@ -17,7 +17,9 @@ export function split(f){const a=clone(f),b=clone(f);scale(a,.5);scale(b,.5);ret
 export function pour(dst,src,mass){const t=total(src);if(!t)return dst;for(const k in src.parts)dst.parts[k]=(dst.parts[k]||0)+src.parts[k]*mass/t;return dst;}
 export const fracs=f=>{const t=total(f)||1,o={};for(const k in f.parts)if(f.parts[k]>1e-9)o[k]=f.parts[k]/t;return o;};
 const sumKind=(r,k)=>{let s=0;for(const i in r)if(ING[i].kind===k)s+=r[i];return s;};
-export const pigFrac=f=>sumKind(fracs(f),'pigment');
+/** Dry pigment in a mixture: a tray colour is a paste that carries only a little of it. */
+const pigLoad=r=>{let s=0;for(const i in r)if(ING[i].kind==='pigment')s+=r[i]*(ING[i].load??1);return s;};
+export const pigFrac=f=>pigLoad(fracs(f));
 /** Base proportions among bases only: [[id, fraction]...] sorted. */
 export function baseShare(f){const b=BASES.filter(x=>f.parts[x.id]>1e-6).map(x=>[x.id,f.parts[x.id]]),t=b.reduce((a,x)=>a+x[1],0)||1;return b.map(([i,v])=>[i,v/t]).sort((a,b)=>b[1]-a[1]);}
 const REF_LIP=[.42,.19,.175],Y=v=>.2126*v[0]+.7152*v[1]+.0722*v[2];
@@ -29,7 +31,7 @@ export function analyse(f){
   const share=baseShare(f),w=Object.fromEntries(share),p={gloss:0,visc:0,soft:0,blur:0,stain:0,spread:0,milk:0,firm:0},look={elastic:0,foam:0,grain:0,creep:0};let coat=0;
   for(const[id,v]of share){const b=ING[id];for(const k in p)p[k]+=b.p[k]*v;for(const k in look)look[k]+=b.look[k]*v;coat+=b.coat*v;}
   for(const[a,b,fx]of PAIRS)if(w[a]&&w[b]){const q=4*w[a]*w[b];for(const k in fx)if(k in p)p[k]+=fx[k]*q;else look[k]+=fx[k]*q;}
-  const pig=sumKind(r,'pigment');
+  const pig=pigLoad(r);
   // pigment is a fine powder: it dulls, thickens and stains
   p.gloss-=pig*55;p.visc+=pig*38;p.stain+=pig*70*(1-p.stain/100);p.spread-=pig*30;p.blur+=pig*20;p.firm+=pig*20;look.grain+=pig*.5;
   let shimmer=0,metal=0,gl=[0,0,0],gw=0,size=0,multi=0;
@@ -57,7 +59,7 @@ export const swatchLin=(f,skin,coats=1)=>filmLin(analyse(f).m,analyse(f).coat*co
 // ---- compatibility: ok / cond / no ----
 export function compat(form,id){const F=FORM[form],s=F.bases[id]||'ok';return{s,vi:s==='no'?F.noVi:s==='cond'?F.condVi:'',en:s==='no'?F.noEn:s==='cond'?F.condEn:''};}
 export function validate(f){const issues=[],r=fracs(f),t=total(f);
-  if(t<.5||!baseShare(f).length)return{ok:false,issues:[{vi:'Cốc còn trống. Thêm ít nhất một chất nền.',en:'The cup is empty. Add a lip base.'}]};
+  if(t<.05||!baseShare(f).length)return{ok:false,issues:[{vi:'Cốc còn trống. Thêm ít nhất một chất nền.',en:'The cup is empty. Add a lip base.'}]};
   const a=analyse(f),F=FORM[f.form];
   for(const id in r)if(F.bases[id]==='no'&&r[id]>.002)issues.push({vi:F.noVi+'.',en:F.noEn+'.',p:id});
   for(const q of F.rules)if(a.props[q.p]<q.r[0]||a.props[q.p]>q.r[1])issues.push(q);
