@@ -1,11 +1,11 @@
 // Procedural orders. A valid hidden recipe comes first, so every exact target is reachable.
 // Only what the customer actually asks for is stored as a requirement, and only that is scored.
-import{CLIENTS,CLIENT}from'../data/clients.js';
+import{CLIENTS}from'../data/clients.js';
 import{BASES,PIGMENTS,GLITTERS,ING}from'../data/ingredients.js';
 import{FORM}from'../data/products.js';
-import{NAMES,THINGS,THEMES,FEEL,OCC,VOICES,PEOPLE}from'../data/words.js';
+import{NAMES,THINGS,THEMES,FEEL,OCC,VOICES}from'../data/words.js';
 import{analyse,validate,add,newFormula,total,pour,pigFrac,fracs}from'./formula.js';
-import{rng,hexToLab,deltaE,clamp,linToHex,hexToRgb,rgbToHex}from'./color.js';
+import{rng,hexToLab,deltaE,clamp,linToHex}from'./color.js';
 for(const l of[NAMES,THINGS])for(const n of l)n.lab=hexToLab(n.hex);
 for(const t of THEMES)t.labs=t.hex.map(hexToLab);
 export const STYLES={full:['Tô kín môi','Full lips'],gradient:['Lòng môi đậm','Gradient lips'],ombre:['Ombre Hàn Quốc','Korean ombré'],blurred:['Viền mờ','Blurred lips'],overlined:['Tô lấn viền','Overlined lips'],glossy:['Bóng giữa môi','Glossy center']};
@@ -48,14 +48,8 @@ cover:{vi:'phải che được môi thâm',en:'must cover dark lips',ok:(f,a)=>a
 nothick:{vi:'đừng đặc quá',en:'not too thick',ok:(f,a)=>a.props.visc<=64},few:{vi:'tối đa 3 loại pigment',en:'at most 3 pigments',ok:f=>PIGMENTS.filter(p=>f.parts[p.id]>1e-6).length<=3},last:{vi:'phải lưu màu',en:'must stain',ok:(f,a)=>a.props.stain>=42},nooil:{vi:'không dùng nền dầu',en:'no oil base',ok:f=>!(f.parts.oil>1e-6)}};
 export const TEXKEYS=['gloss','coverage','visc','blur','stain'];
 const feel=(r,k,v)=>{const b=FEEL[k].find(x=>v<x[0]),i=Math.floor(r()*b[1].length);return[b[1][i],b[2][Math.min(i,b[2].length-1)]];};
-const HAIRS=[['#4A2F2A','#9A6B58'],['#23202A','#6A6480'],['#2C1D1B','#7A4C3C'],['#7B4F3A','#C89272'],['#C79A9A','#F2D2CE'],['#B98A5A','#F0D09E'],['#5B3B38','#A87A70'],['#8A4A3A','#D08A6A'],['#3A3038','#8A6E80'],['#A8A0AE','#E8E2EC']];
-/** Appearance varies around 12 hand-tuned faces, so every visitor is a different person. */
-export function makeClient(r,baseId,name,avoid=[]){const b=CLIENT[baseId]||pick(r,CLIENTS.filter(c=>!avoid.includes(c.id))),c=JSON.parse(JSON.stringify(b)),j=(v,a)=>v*(1+(r()-.5)*a);
-  c.base=b.id;c.name=name||pick(r,PEOPLE.filter(p=>!avoid.includes(p)));
-  if(r()<.6){const deep=['amara','priya'].includes(b.id),h=pick(r,deep?HAIRS.slice(0,3):HAIRS);c.hair.c=h[0];c.hair.hi=h[1];}
-  const l=c.lips;l.hw=clamp(j(l.hw,.1),52,73);l.up=clamp(j(l.up,.25),12,27);l.lo=clamp(j(l.lo,.2),18,33);l.bow=clamp(j(l.bow,.4),.15,.45);
-  if(r()<.5){const g=hexToRgb(c.lip[0]),t=pick(r,[[1.05,.97,1],[.92,.86,1.06],[1,.94,.9],[.86,.84,.9],[1.04,1.06,1.06]]);c.lip[0]=rgbToHex(g.map((v,i)=>Math.min(250,v*t[i])));c.lip[1]=clamp(c.lip[1]+(r()-.4)*.4,0,.75);}
-  c.top=pick(r,['#F3C6D2','#F6EDE4','#E9DDEB','#D7D9E6','#E8D9C7','#F4E2C4','#C9D3DF','#E6A9B6','#D9E3DA']);c.id=b.id+'-'+Math.floor(r()*1e9).toString(36);return c;}
+/** A visitor picked at random, skipping the people who came by lately. */
+export function makeClient(r,avoid=[]){return JSON.parse(JSON.stringify(pick(r,CLIENTS.filter(c=>!avoid.includes(c.id)))));}
 function recipe(r,form,fam,opts={}){for(let n=0;n<60;n++){const f=newFormula(form,randomTexture(r,form,opts.k));if(!opts.nocolor){const p=randomPigments(r,fam);for(const k in p)add(f,k,p[k]);}
     if(opts.glit){add(f,pick(r,GLITTERS).id,R2(.15+r()*.7));if(r()<.35)add(f,pick(r,GLITTERS).id,R2(.15+r()*.5));}
     if(!validate(f).ok)continue;if(!opts.nocolor&&analyse(f).props.coverage<8)continue;return f;}return null;}
@@ -116,7 +110,7 @@ export function makeOrder(seed,hist=[],opts={}){
       if(o.conds.length)b.push((e?'One thing: ':'Nhớ là ')+o.conds.map(c=>CONDS[c][e?'en':'vi']).join(', ')+'.');
       if(o.style!=='full')b.push(e?`Apply it as ${STYLES[o.style][1].toLowerCase()}.`:`Tô kiểu ${STYLES[o.style][0].toLowerCase()} giúp mình.`);
       s.push(...b);const z=(e?v.ene:v.end)[en];if(z)s.push(z);return s.join(' ');};
-    o.voice=v.id;o.say={vi:say(0),en:say(1)};o.client=makeClient(r,null,null,recent.slice(-7).flatMap(h=>[h.base,h.name]));
+    o.voice=v.id;o.say={vi:say(0),en:say(1)};o.client=makeClient(r,recent.slice(-10).map(h=>h.base));
     o.level=clamp(Math.round((o.color?.free===0?1.4:.6)+(o.tex?(o.tex.free<=5?1.2:.7):0)+Object.keys(f.parts).length*.28+o.conds.length*.4+(o.applied?1:0)+(o.effect?.5:0)),1,5);
     o.hist={lab,fam,form,texk,type,voice:v.id,occ:useOcc?oi:-1,theme:o.theme,base:o.client.base,name:o.client.name};
     best=o;break;}

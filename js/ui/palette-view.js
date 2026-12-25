@@ -32,31 +32,30 @@ export class PaletteView{
   get width(){return KNIFE[this.size]*this.pal.W/384*(this.pal.W<this.pal.H?1.2:1);}
   pressure(e){return this.autoP&&e.pointerType==='pen'&&e.pressure>0?clamp(e.pressure*1.15):this.press;}
   down(p,e){const c=this.aim(p,e),P=this.pal;this.on_=true;this.hover=true;this.last=c;this.moved=0;this.start=c;this.k.x=c[0];this.k.y=c[1];this.redraw=true;this.sel=null;
-    if(this.add){P.begin('add');this.addAt(c,1);this.holdT=performance.now()+420;return;}
+    if(this.add){P.begin('add');this.addAt(c);this.on_=false;this.add=null;this.on.placed?.();return;} // one touch = exactly one portion
     if(this.tool==='knife'){P.begin('knife');P.startStroke();sfx.tap();buzz(5);this.k.on=true;this.dirSet=false;}
     else if(this.tool==='cut'){P.begin('cut');this.k.on=true;}
     else if(this.tool==='wipe'){P.begin('wipe');P.wipe(...c,this.width*.55,.55);sfx.wipe();}
     else if(this.tool==='scoop'){if(P.bladeMass<8){P.begin('scoop');const q=P.scoop(...c,this.width*.42,this.size==='l'?3:this.size==='m'?1.2:.4);this.scooped=q>.004;if(q>.004){sfx.plop();buzz(8);}else P.undoS.pop();}else{P.begin('drop');P.drop(...c,1);sfx.plop();buzz(8);this.scooped=false;}}
     else if(['brush','finger','doe'].includes(this.tool)){const f=P.sample(...c,this.tool==='brush'?5:7);if(f){sfx.rub('cream',.5);setTimeout(()=>sfx.quiet(),120);buzz(6);this.fx.push({t:0,x:c[0],y:c[1],c:linToHex(tipLin(f))});this.on.pick?.(f,this.tool);}else{sfx.no();this.on.empty?.();}this.on_=false;}
     else if(this.tool==='select'){const h=P.heap(...c);this.sel=h;this.on.select?.(h);if(h){sfx.click();this.outline(h);}else sfx.no();this.on_=false;}}
-  addAt(c,first){const a=this.add,P=this.pal;const x=clamp(c[0],16,P.W-17),y=clamp(c[1],16,P.H-17);P.place(x,y,a.parts,a.mass*(first?1:.34),a.shape);({drop:sfx.drop,powder:sfx.powder,sprinkle:sfx.powder,tube:sfx.squeeze}[a.shape]||sfx.plop)();if(first)buzz(6);this.last=c;this.redraw=true;this.on.change?.();}
+  addAt(c){const a=this.add,P=this.pal;const x=clamp(c[0],16,P.W-17),y=clamp(c[1],16,P.H-17);P.place(x,y,a.parts,a.mass,a.shape);({drop:sfx.drop,powder:sfx.powder,sprinkle:sfx.powder,tube:sfx.squeeze}[a.shape]||sfx.plop)();buzz(6);this.last=c;this.redraw=true;this.on.change?.();}
   go(p,e){const c=this.aim(p,e),P=this.pal;this.hover=true;this.redraw=true;if(!this.on_){this.k.x=c[0];this.k.y=c[1];return;}
     const dx=c[0]-this.last[0],dy=c[1]-this.last[1],L=Math.hypot(dx,dy);if(L<.35)return;this.moved+=L;
-    if(this.add){if(Math.hypot(dx,dy)>5&&['tube','sprinkle','powder','drop'].includes(this.add.shape))this.addAt(c,0);return;}
     if(this.tool==='knife'){if(!this.dirSet&&L<1.6)return;const th=Math.atan2(dy,dx);let t=th+Math.PI/2;const pref=a=>Math.cos(a)*.62+Math.sin(a)*.78;if(!this.dirSet){if(pref(t)<0)t+=Math.PI;const d0=wrap(t-this.k.a);if(Math.abs(d0)>1.9)t+=0;this.k.a=t;this.dirSet=true;}
       else{if(Math.cos(t-this.k.a)<0)t+=Math.PI;this.k.a+=wrap(t-this.k.a)*clamp(L*.055,.02,.45);}
       const r=P.drag(...this.last,...c,this.k.a,this.width,this.pressure(e),this.mode==='scrape');this.dir=[dx,dy];const v=clamp(L/14);sfx.rub('metal',v*r.metal*(this.mode==='scrape'?1.2:.6),.9+v*.25);sfx.rub('cream',clamp(v*(.25+r.work*3))*(1-r.metal));this.quietT=performance.now()+90;}
     else if(this.tool==='cut'){P.cut(...this.last,...c);this.k.a=Math.atan2(dy,dx);if(this.moved%30<L)sfx.cut();}
     else if(this.tool==='wipe'){const n=Math.ceil(L/6);for(let i=1;i<=n;i++)P.wipe(lerp(this.last[0],c[0],i/n),lerp(this.last[1],c[1],i/n),this.width*.55,.45);if(this.moved%60<L)sfx.wipe();}
     this.last=c;this.k.x=c[0];this.k.y=c[1];}
-  up(){if(!this.on_)return;this.on_=false;this.k.on=false;sfx.quiet();this.holdT=0;const P=this.pal;
+  up(){if(!this.on_)return;this.on_=false;this.k.on=false;sfx.quiet();const P=this.pal;
     if(this.add){this.on.change?.();return;}
     if(this.tool==='knife'){if(this.moved<1.5&&!P.act?.tiles.size)P.undoS.pop();else if(this.dir)P.lift(this.k.x,this.k.y,this.k.a,this.width,...this.dir,this.mode==='scrape'?.05:.08);}
     if(this.tool==='scoop'&&this.scooped&&this.moved>14){P.drop(this.k.x,this.k.y,1);sfx.plop();}
     this.redraw=true;this.on.change?.();}
   cancel(){if(this.on_){this.on_=false;this.k.on=false;sfx.quiet();if(this.moved<25&&this.pal.act)this.pal.undo();}}
   outline(h){const P=this.pal,c=document.createElement('canvas');c.width=P.W;c.height=P.H;const x=c.getContext('2d'),im=x.createImageData(P.W,P.H);for(const i of h.cells){const e=!h.mask[i-1]||!h.mask[i+1]||!h.mask[i-P.W]||!h.mask[i+P.W]||!h.mask[i-2]||!h.mask[i+2];im.data[i*4]=185;im.data[i*4+1]=119;im.data[i*4+2]=145;im.data[i*4+3]=e?255:28;}x.putImageData(im,0,0);h.img=c;}
-  frame(t){if(!this.w)return;const P=this.pal;if(this.on_&&this.add&&this.holdT&&t>this.holdT){this.holdT=t+110;this.addAt(this.last,0);}if(this.quietT&&t>this.quietT&&this.on_){sfx.quiet();this.quietT=0;}
+  frame(t){if(!this.w)return;const P=this.pal;if(this.quietT&&t>this.quietT&&this.on_){sfx.quiet();this.quietT=0;}
     if(P.active){P.relax(1);this.redraw=true;}
     if(this.fx.length){for(const f of this.fx)f.t+=.05;this.fx=this.fx.filter(f=>f.t<1);this.redraw=true;}
     const tw=P.flakes.length&&t-(this.tw||0)>66;if(!this.redraw&&!P.dirty&&!tw)return;this.redraw=false;this.tw=t;const d=this.dpr,s=this.s;this.r.draw([this.ox*d,this.oy*d,s*d],t/1000,this.tint);this.overlay();}

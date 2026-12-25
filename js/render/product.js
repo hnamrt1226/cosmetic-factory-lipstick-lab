@@ -1,5 +1,5 @@
 // Packaging illustrations: lipstick, bottle and pot in ten shapes and six finishes, filled with the real mixed colour.
-import{SKIN,FORM}from'../data/products.js';import{analyse,tipLin,productLin}from'../core/formula.js';import{linToHex,hexToRgb,rgbToHex,clamp,lerp,rng}from'../core/color.js';import{bow}from'./face.js';
+import{SKIN,FORM}from'../data/products.js';import{analyse,tipLin,productLin}from'../core/formula.js';import{linToHex,hexToRgb,rgbToHex,clamp,lerp,rng}from'../core/color.js';
 const mx=(a,b,t)=>{const A=hexToRgb(a),B=hexToRgb(b);return rgbToHex(A.map((v,i)=>v+(B[i]-v)*t));},al=(h,a)=>`rgba(${hexToRgb(h).map(Math.round).join()},${a})`;
 const cyl=(x,l,r,S,flute)=>{const g=x.createLinearGradient(l,0,r,0);if(flute){for(let i=0;i<=8;i++){g.addColorStop(i/8,i%2?S.a:S.c);if(i<8)g.addColorStop((i+.5)/8,S.b);}}else[[0,S.c],[.1,S.b],[.22,S.a],[.34,'#FFFFFF'],[.42,S.a],[.62,S.b],[.86,S.c],[.94,S.b],[1,S.c]].forEach(q=>g.addColorStop(...q));return g;};
 const box=(x,l,t,w,h,r)=>{x.beginPath();x.roundRect(l,t,w,h,r);};
@@ -31,3 +31,5 @@ export function drawProduct(x,cx,floor,H,p,o={}){const S=SKIN[p.skin]||SKIN.silv
     x.restore();}
   x.restore();}
 export function productPic(p,w=90,h=130,o={}){const d=2,c=document.createElement('canvas');c.width=w*d;c.height=h*d;c.style.width=w+'px';c.style.height=h+'px';const x=c.getContext('2d');x.scale(d,d);drawProduct(x,w/2,h*.93,(p.form||p.f.form)==='pot'?Math.min(w*.72,h*.8):h*.84,p,o);return c;}
+const mixHex=(a,b,t)=>{const A=hexToRgb(a),B=hexToRgb(b);return rgbToHex(A.map((v,i)=>v+(B[i]-v)*t));};
+function bow(x,X,Y,k,col){x.save();x.translate(X,Y);x.scale(k,k);x.shadowColor='#0003';x.shadowBlur=6;x.shadowOffsetY=3;const g=x.createLinearGradient(0,-20,0,24);g.addColorStop(0,'#fff');g.addColorStop(.4,col);g.addColorStop(1,mixHex(col,'#8A4A60',.35));x.fillStyle=g;for(const s of[-1,1]){x.beginPath();x.moveTo(0,0);x.bezierCurveTo(s*14,-26,s*44,-24,s*40,2);x.bezierCurveTo(s*42,22,s*14,18,0,0);x.fill();x.beginPath();x.moveTo(0,2);x.quadraticCurveTo(s*10,24,s*24,46);x.lineTo(s*12,46);x.quadraticCurveTo(s*2,22,0,6);x.fill();}x.beginPath();x.roundRect(-7,-8,14,16,5);x.fill();x.restore();}

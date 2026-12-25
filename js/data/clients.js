@@ -1,19 +1,29 @@
-// 12 adult clients. Pure parameters: the face renderer and lip geometry read these.
-const C=(id,name,age,skin,tone,lip,lips,eye,brow,hair,face,nose,o)=>({id,name,age,skin,tone,lip,lips,eye,brow,hair,face,nose,...o});
-// lips: hw half-width, up/lo thickness, bow cupid depth, p peak position, gap opening, curve corner lift, rim dark edge, soft natural border
+// 20 clients. Portrait, lip mask and lip outline come from assets/lipstudio/customers.json under the same id;
+// here: name, skin and natural lip colour (measured from the portrait) and favourite case.
+const C=(id,name,skin,lip,wish)=>({id,base:id,name,skin,lip:[lip,.2],wish});
 export const CLIENTS=[
-C('minseo','Min Seo',26,'#F6DCD0','cool',['#D98C8E',.1],{hw:62,up:17,lo:24,bow:.3,p:.24,gap:0,curve:3,soft:.35},{c:'#5A3A2C',w:35,h:15.5,tilt:2},{c:'#6A4A3E',arch:4,t:8},{style:'long',c:'#4A2F2A',hi:'#9A6B58',part:0},{w:176,jaw:.60,chin:758,cheek:1},{w:27,len:0},{top:'#F3C6D2',cut:'v',wish:'milky'}),
-C('hana','Hana',24,'#FBE6DA','neutral',['#E3A7A2',.05],{hw:55,up:19,lo:23,bow:.42,p:.22,gap:3.4,curve:2,soft:.6},{c:'#7A5136',w:36,h:17.5,tilt:0},{c:'#8E6A54',arch:3,t:8},{style:'bangs',c:'#7B4F3A',hi:'#C89272',part:0},{w:178,jaw:.56,chin:748,cheek:1.2},{w:25,len:-6},{top:'#F6EDE4',cut:'round',wish:'ballet'}),
-C('linh','Khánh Linh',27,'#EBC3A2','warm',['#C17F74',.25],{hw:66,up:20,lo:26,bow:.28,p:.25,gap:0,curve:4,soft:.25},{c:'#3E2820',w:34,h:15,tilt:3},{c:'#3B2A25',arch:5,t:9},{style:'wavy',c:'#2C1D1B',hi:'#7A4C3C',part:-34},{w:174,jaw:.6,chin:760,cheek:1},{w:29,len:0},{top:'#E9DDEB',cut:'v',wish:'silver'}),
-C('yuna','Yu Na',25,'#F3D3C2','cool',['#B9798A',.35],{hw:60,up:14,lo:19,bow:.22,p:.26,gap:0,curve:5,soft:.2},{c:'#4C3A42',w:36,h:14.5,tilt:5},{c:'#3A2E33',arch:4,t:8},{style:'bob',c:'#23202A',hi:'#6A6480',part:26},{w:170,jaw:.62,chin:752,cheek:.9},{w:26,len:0},{top:'#D7D9E6',cut:'square',wish:'y2k'}),
-C('thao','Phương Thảo',29,'#DDAE86','olive',['#A66C64',.5],{hw:68,up:22,lo:28,bow:.3,p:.24,gap:0,curve:2,soft:.3},{c:'#3A271D',w:35,h:15,tilt:2},{c:'#33231D',arch:6,t:10},{style:'bun',c:'#2A1C18',hi:'#6E4636',part:0},{w:178,jaw:.64,chin:762,cheek:1},{w:31,len:2},{top:'#E8D9C7',cut:'v',wish:'rosegold'}),
-C('sora','Sora',23,'#FAE0D8','cool',['#E9A9AF',.05],{hw:54,up:16,lo:22,bow:.38,p:.23,gap:3,curve:4,soft:.7},{c:'#6B5A6E',w:37,h:18,tilt:-1},{c:'#9A7C78',arch:2,t:7},{style:'twin',c:'#C79A9A',hi:'#F2D2CE',part:0},{w:176,jaw:.55,chin:744,cheek:1.25},{w:24,len:-7},{top:'#FFFFFF',cut:'round',wish:'ballet'}),
-C('mai','Ngọc Mai',31,'#CF9A72','warm',['#A2605C',.45],{hw:70,up:24,lo:31,bow:.24,p:.26,gap:0,curve:2,soft:.25},{c:'#2F1F18',w:35,h:14.5,tilt:3},{c:'#2A1C17',arch:7,t:10},{style:'curly',c:'#2B1A15',hi:'#7D4A32',part:-20},{w:177,jaw:.63,chin:764,cheek:1.05},{w:33,len:3},{top:'#F0B9A8',cut:'square',wish:'rosegold'}),
-C('amara','Amara',28,'#8E5B3E','neutral',['#83484A',.6],{hw:72,up:27,lo:33,bow:.26,p:.25,gap:3.5,curve:2,soft:.2},{c:'#2A1A13',w:37,h:16,tilt:3},{c:'#1F1411',arch:7,t:10},{style:'afro',c:'#20130F',hi:'#5B3426',part:0},{w:175,jaw:.62,chin:762,cheek:1.1},{w:36,len:3},{top:'#F4E2C4',cut:'v',wish:'crystal'}),
-C('chloe','Chloé',30,'#F7D9C6','warm',['#D98E7E',.05],{hw:64,up:13,lo:19,bow:.2,p:.28,gap:0,curve:4,soft:.4},{c:'#6C8A96',w:35,h:15,tilt:1},{c:'#A07A55',arch:6,t:7},{style:'wavy',c:'#B98A5A',hi:'#F0D09E',part:30},{w:170,jaw:.63,chin:764,cheek:.9},{w:27,len:4},{top:'#C9D3DF',cut:'round',wish:'silver'}),
-C('jiwoo','Ji Woo',27,'#EFCDB6','olive',['#A8737F',.55],{hw:61,up:18,lo:23,bow:.34,p:.23,gap:0,curve:4,soft:.3},{c:'#46362F',w:35,h:15,tilt:4},{c:'#3E302C',arch:5,t:9},{style:'pixie',c:'#33262A',hi:'#80616A',part:30},{w:172,jaw:.6,chin:752,cheek:1},{w:27,len:0},{top:'#DCD3E8',cut:'square',wish:'y2k'}),
-C('priya','Priya',26,'#B37C54','warm',['#8E5054',.65],{hw:67,up:21,lo:29,bow:.36,p:.24,gap:0,curve:3,soft:.2},{c:'#3B2314',w:38,h:16.5,tilt:4},{c:'#1E1512',arch:7,t:11},{style:'long',c:'#1D1416',hi:'#5A3A3A',part:0},{w:175,jaw:.61,chin:760,cheek:1.05},{w:31,len:3},{top:'#E6A9B6',cut:'v',wish:'rosegold'}),
-C('nari','Na Ri',33,'#F1CDBE','neutral',['#C08C93',.2],{hw:59,up:15,lo:27,bow:.3,p:.25,gap:0,curve:3,soft:.5},{c:'#54403A',w:34,h:14.5,tilt:3},{c:'#5E463F',arch:4,t:8},{style:'half',c:'#5B3B38',hi:'#A87A70',part:-22},{w:173,jaw:.59,chin:755,cheek:1},{w:26,len:0},{top:'#F3EDE9',cut:'v',wish:'crystal'})];
+C('01','Min Seo','#E5BBAA','#BB766A','milky'),
+C('02','Zuri','#B2795D','#7E4B40','rosegold'),
+C('03','Freya','#DEAD9B','#B46C64','ballet'),
+C('04','Lan Chi','#DBA893','#AB675D','silver'),
+C('05','Priya','#D6A088','#9F5D53','crystal'),
+C('06','Aiko','#E5BBAD','#BA726A','y2k'),
+C('07','Camille','#DBA48D','#AE675C','milky'),
+C('08','Thandi','#BF856A','#885247','rosegold'),
+C('09','Isla','#DBA28C','#AF665D','ballet'),
+C('10','Sora','#E5B8AC','#BA726D','silver'),
+C('11','Amara','#9D6754','#77453F','crystal'),
+C('12','Yu Na','#E1B9AC','#B06D68','y2k'),
+C('13','Ngọc Mai','#D59F89','#A35B54','milky'),
+C('14','Chloé','#DFB3A4','#B7716A','rosegold'),
+C('15','Ayesha','#9E634F','#79443D','ballet'),
+C('16','Leila','#D7A28F','#A56159','silver'),
+C('17','Rina','#E1B7AA','#B5726B','crystal'),
+C('18','Celine','#D69F8B','#A35B54','y2k'),
+C('19','Hana','#DEAFA0','#B5726A','milky'),
+C('20','Noor','#CE957A','#8D4F49','rosegold')];
 export const CLIENT=Object.fromEntries(CLIENTS.map(c=>[c.id,c]));
+/** Shape used to sculpt the bare-lip samples of the swatch studio. */
+export const LIP_SAMPLE={skin:'#F6DCD0',lip:['#D98C8E',.1],lips:{hw:68,up:20,lo:27,bow:.3,p:.24,gap:0,curve:3,soft:.35},face:{w:176,jaw:.60,chin:758,cheek:1},nose:{w:27,len:0}};
 export const LIP_TYPES=[['l_nat','Môi tự nhiên','Natural','#C98682',.15],['l_dark','Môi thâm viền','Dark rim','#8E5B5E',.65],['l_pale','Môi nhạt','Pale','#E3B0AC',.03],['l_purple','Môi sắc tím','Purplish','#A06A80',.3]];
 export const SKIN_TYPES=[['s_fc','Trắng lạnh','Fair cool','#F8DFD8'],['s_fw','Trắng ấm','Fair warm','#F7DEC8'],['s_n','Trung tính','Neutral','#E6BC9E'],['s_o','Olive','Olive','#C99B6E'],['s_d','Da ngăm','Deep','#8A5638']];

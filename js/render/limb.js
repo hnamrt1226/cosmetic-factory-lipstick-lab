@@ -1,5 +1,5 @@
 // Swatch surfaces: back of the hand, forearm, bare-lip samples, paper cards; plus small swatch pictures of a formula.
-import{Surface,paintOf,vnoise}from'./surface.js';import{lipSurface}from'./face.js';import{CLIENT}from'../data/clients.js';
+import{Surface,paintOf,vnoise}from'./surface.js';import{lipSurface}from'./face.js';import{LIP_SAMPLE}from'../data/clients.js';
 import{ksOf}from'../core/mixing.js';import{analyse}from'../core/formula.js';import{hexToLin,clamp,lerp,smooth}from'../core/color.js';
 const cap=(x,y,a,b,c,d,r0,r1)=>{const px=x-a,py=y-b,qx=c-a,qy=d-b,t=clamp((px*qx+py*qy)/(qx*qx+qy*qy));return Math.hypot(px-qx*t,py-qy*t)-lerp(r0,r1,t);};
 const smin=(a,b,k)=>{const h=clamp(.5+.5*(b-a)/k);return lerp(b,a,h)-k*h*(1-h);};
@@ -20,7 +20,7 @@ export function limbSurface(kind,skin,scale=1){
     g.spec[q]=Math.exp(-((X+.2)**2+(Y+.32)**2)*13)*(deep?.07:.04)+nail*Math.exp(-((X+.1)**2+(Y+.3)**2)*30)*.25;}
   return new Surface(g);}
 /** Bare lips of a given type, drawn close up. */
-export function lipSample(lip,rim,scale=2,base='minseo',skin){const c=JSON.parse(JSON.stringify(CLIENT[base]));c.lip=[lip,rim];if(skin)c.skin=skin;c.lips.hw=68;c.lips.up=20;c.lips.lo=27;const S=lipSurface(c,scale);for(let j=0;j<S.H;j++)for(let i=0;i<S.W;i++){const X=(i/S.W-.5)*2,Y=(j/S.H-.48)*2;S.alpha[j*S.W+i]*=smooth(1.0,.90,Math.pow(Math.abs(X),3.2)+Math.pow(Math.abs(Y),3.2));}return S;}
+export function lipSample(lip,rim,scale=2,skin){const c=JSON.parse(JSON.stringify(LIP_SAMPLE));c.lip=[lip,rim];if(skin)c.skin=skin;const S=lipSurface(c,scale);for(let j=0;j<S.H;j++)for(let i=0;i<S.W;i++){const X=(i/S.W-.5)*2,Y=(j/S.H-.48)*2;S.alpha[j*S.W+i]*=smooth(1.0,.90,Math.pow(Math.abs(X),3.2)+Math.pow(Math.abs(Y),3.2));}return S;}
 /** Small picture of one smear, rendered with the same physics as the lips. */
 export function smear(f,w=120,h=60,o={}){const s=2,W=Math.round(w*s),H=Math.round(h*s),n=W*H,F=()=>new Float32Array(n),bg=hexToLin(o.bg||'#FFFBFA'),g={W,H,scale:s,x0:0,y0:0,alb:new Float32Array(n*3),light:new Float32Array(n*3).fill(1),spec:F(),nx:F(),ny:F(),wr:F(),wx:F(),mask:F().fill(1),block:F(),alpha:F().fill(1),U:F(),V:F(),E:F(),part:new Uint8Array(n)};
   const R=h*.33;for(let i=0;i<n;i++){for(let c=0;c<3;c++)g.alb[i*3+c]=bg[c];const x=(i%W)/s,y=(i/W|0)/s,yy=(y-h/2-Math.sin(x/w*5)*h*.04)/R;g.ny[i]=clamp(yy,-1,1)*.75;g.nx[i]=(x/w-.5)*.9+(vnoise(x*.1,3)-.5)*.3;g.wr[i]=(vnoise(x*.05,y*.9)-.5)*.8;g.wx[i]=(vnoise(x*.12+.4,y*.9)-.5)*.4;}

@@ -18,7 +18,8 @@ export class Surface{
   /** geo: {W,H,scale,x0,y0, alb,light(3), spec,nx,ny,wr,mask,block,alpha,U,V,part,E, lips:bool} */
   constructor(geo){Object.assign(this,geo);const n=this.n=this.W*this.H;this.f=Array.from({length:CH},()=>new Float32Array(n));this.img=typeof ImageData!=='undefined'?new ImageData(this.W,this.H):{data:new Uint8ClampedArray(n*4)};
     if(typeof document!=='undefined'){this.cv=document.createElement('canvas');this.cv.width=this.W;this.cv.height=this.H;this.cx=this.cv.getContext('2d');}
-    this.dirty=[0,0,this.W-1,this.H-1];this.undoS=[];this.redoS=[];this.assist=true;this.L=[-.34,-.52];this.lit=LIGHTS.day;this.tilt=0;this.makeFlakes();}
+    this.dirty=[0,0,this.W-1,this.H-1];this.undoS=[];this.redoS=[];this.assist=true;this.guide=null; // clip: hard limit from a lip mask; guide: optional thickness map while painting
+    this.L=[-.34,-.52];this.lit=LIGHTS.day;this.tilt=0;this.makeFlakes();}
   makeFlakes(){const n=this.n,W=this.W;this.fl=[2.1,5.2].map((c,s)=>{const b=new Uint8Array(n),t=new Uint8Array(n),p=new Uint8Array(n);for(let j=0;j<this.H;j++)for(let i=0;i<W;i++){const cx=Math.floor(i/c),cy=Math.floor(j/c),ox=(cx+.5+(hash(cx+s*91,cy)-.5)*.5)*c,oy=(cy+.5+(hash(cx,cy+s*57)-.5)*.5)*c,r=c*(s?.26+.24*hash(cx+5,cy+9):.34),d=Math.max(Math.abs(i+.5-ox)*.9+Math.abs(j+.5-oy)*.4,Math.abs(j+.5-oy)),k=j*W+i;b[k]=255*clamp((r-d)/.8+.5);t[k]=255*hash(cx+17,cy+s*3+31);p[k]=255*hash(cx+3,cy+77);}return{b,t,p};});}
   mark(x0,y0,x1,y1){x0=clamp(x0|0,0,this.W-1);y0=clamp(y0|0,0,this.H-1);x1=clamp(Math.ceil(x1),0,this.W-1);y1=clamp(Math.ceil(y1),0,this.H-1);const d=this.dirty;this.dirty=d?[Math.min(d[0],x0),Math.min(d[1],y0),Math.max(d[2],x1),Math.max(d[3],y1)]:[x0,y0,x1,y1];this.rect=this.rect?[Math.min(this.rect[0],x0),Math.min(this.rect[1],y0),Math.max(this.rect[2],x1),Math.max(this.rect[3],y1)]:[x0,y0,x1,y1];}
   // ---- undo ----
@@ -48,12 +49,12 @@ export class Surface{
           let nv=lerp(cur,v,clamp(str*g));if(bl>0){let sm=0,nn=0;for(const[bi,bj]of[[-B,0],[B,0],[0,-B],[0,B]]){const I=i+bi,J=j+bj;if(I<0||J<0||I>=w||J>=h)continue;const kk=(y0+J)*W+x0+I;if(this.block[kk]>.5||(this.assist&&this.mask[kk]<.2))continue;sm+=tmp[J*w+I];nn++;}if(nn)nv=lerp(nv,sm/nn,clamp(bl*g*.55));}
           a[k]=nv;}}
       if(!T.flow){this.mark(x0,y0,x1,y1);return;}}
-    if(!p)return;const base=T.flow*p.app.flow*amt*(.35+press*1.1)*load*.36,max=p.app.max;const fl=T.flat||1;
+    if(!p)return;const gd=this.guide,base=T.flow*p.app.flow*amt*(.35+press*1.1)*load*.36,max=p.app.max;const fl=T.flat||1;
     for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const k=j*W+i;if(this.block[k]>.5||this.alpha[k]<.5)continue;let dx=i-cx,dy=j-cy;const al=dx*ux+dy*uy,pe=-dx*uy+dy*ux,q=Math.sqrt((al/fl)**2+pe*pe)/R;if(q>=1)continue;
       let w=clamp((1-q)/(1-hard+.04));w=w*w*(3-2*w);if(this.assist)w*=this.mask[k];if(w<=.002)continue;
       const st=T.streak*(.35+p.app.grain);if(st>0){const nn=vnoise(pe*.55+this.seed*7,al*.03+this.run*.05);w*=1-st*nn*.9;}
       if(p.app.grain>.05)w*=1-p.app.grain*.5*clamp(.5-this.wr[k]*1.2+(hash(i,j)-.5)*.6);
-      const room=1-f[M][k]/max;if(room<=0)continue;let dm=base*w*room;if(p.streaks){const z=smooth(.35,.65,vnoise(i*.05/s*2.4+pe*.02,j*.16/s*2.4+7));this.deposit(k,dm*(1-z),p.streaks[0]);this.deposit(k,dm*z,p.streaks[1]);}else this.deposit(k,dm,p);}
+      const cap=gd?Math.min(max,gd[k]*1.02):max;if(cap<.01)continue;const room=1-f[M][k]/cap;if(room<=0)continue;let dm=base*w*room;if(p.streaks){const z=smooth(.35,.65,vnoise(i*.05/s*2.4+pe*.02,j*.16/s*2.4+7));this.deposit(k,dm*(1-z),p.streaks[0]);this.deposit(k,dm*z,p.streaks[1]);}else this.deposit(k,dm,p);}
     this.mark(x0,y0,x1,y1);}
   /** Liquids creep outward for a moment after the stroke. Returns true while something is still changing. */
   tick(dt=16){if(!this.wetR&&this.rect&&this.creep>.12&&this.act){this.wetR=this.rect;this.wetN=Math.round(4+this.creep*9);this.touch(this.rect[0]-4,this.rect[1]-4,this.rect[2]+4,this.rect[3]+4);this.rect=null;}
@@ -64,7 +65,7 @@ export class Surface{
   /** Wetness fades: matte and stain formulas lose their wet look. */
   dry(k=.93){const w=this.f[WT];let any=false;for(let i=0;i<w.length;i++)if(w[i]>.004){w[i]*=k;any=true;}if(any)this.dirty=[0,0,this.W-1,this.H-1];return any;}
   // ---- shading ----
-  render(bare=false,to=null){const D=to?[0,0,this.W-1,this.H-1]:this.dirty;if(!D)return this.cv;if(!to)this.dirty=null;const o=to||this.img.data,W=this.W,f=this.f,lt=this.lit,[lx,ly]=this.L,cx=lx*.62,cy=ly*.62,tl=this.tilt,[F0,F1]=this.fl,big=this.lips?1:.7;
+  render(bare=false,to=null){const clip=this.clip,D=to?[0,0,this.W-1,this.H-1]:this.dirty;if(!D)return this.cv;if(!to)this.dirty=null;const o=to||this.img.data,W=this.W,f=this.f,lt=this.lit,[lx,ly]=this.L,cx=lx*.62,cy=ly*.62,tl=this.tilt,[F0,F1]=this.fl,big=this.lips?1:.7;
     for(let y=D[1];y<=D[3];y++)for(let x=D[0];x<=D[2];x++){const i=y*W+x,p=i*4,al=this.alpha[i];if(al<=0){o[p+3]=0;continue;}const m=bare?0:f[M][i],st=bare?0:f[Q][i]+f[Q+1][i]+f[Q+2][i],nx=this.nx[i],ny=this.ny[i],wr=this.wr[i];let r,g,b;const a0=this.alb[i*3],a1=this.alb[i*3+1],a2=this.alb[i*3+2];let l0=this.light[i*3],l1=this.light[i*3+1],l2=this.light[i*3+2],sp=this.spec[i];
       if(m>.004||st>.01){const im=m>.001?1/m:0;let gl=f[G][i]*im,sh=f[SH][i]*im,mt=f[MT][i]*im;const pres=clamp(m*2.2),wet=clamp(f[WT][i]*im)*(1-gl)*.38;gl=clamp(gl+wet);const fill=pres*gl;
         const cr=1+wr*.35*(1-gl);r=film((f[K][i]+f[Q][i])*cr,f[S][i]*cr,a0);g=film((f[K+1][i]+f[Q+1][i])*cr,f[S+1][i]*cr,a1);b=film((f[K+2][i]+f[Q+2][i])*cr,f[S+2][i]*cr,a2);
@@ -72,12 +73,12 @@ export class Surface{
         const nq=nx+this.wx[i]*.55*(1-fill*.72),nr=ny,hx=nq-cx,hy=nr-cy,d2=hx*hx+hy*hy;
         // wet highlight: a soft window reflected where the lip curves toward the light
         const e=lerp(.36,.045,gl*gl),bx=Math.max(Math.abs(hx)-.19*big,Math.abs(hy)-.085*big),win=smooth(e,-e,bx),h2x=nq+cx*1.5,h2y=nr-.36,win2=smooth(e*1.1,-e,Math.max(Math.abs(h2x)-.10,Math.abs(h2y)-.05))*.32,halo=Math.exp(-d2*lerp(5,16,gl));
-        sp=lerp(sp,(win+win2)*Math.pow(gl,2.1)*.92+halo*(.018+.17*gl*gl),pres);
+        sp=lerp(sp,(win+win2)*Math.pow(gl,2.1)*.92+halo*(.018+.17*gl*gl)+(this.clip?sp*gl*1.3:0),pres);
         if(mt>.02){const an=Math.exp(-d2*7)*1.25+Math.exp(-((nq+cx)**2+(nr+cy)**2)*11)*.35,k=mt*pres;r*=1+k*(an*1.5-.30);g*=1+k*(an*1.45-.30);b*=1+k*(an*1.45-.30);sp+=k*an*.16;}
         if(sh>.01){const sr=Math.max(f[SH][i],1e-5),sz=clamp(f[SZ][i]/sr);for(let q=0;q<2;q++){const F=q?F1:F0,wq=q?smooth(.3,.75,sz):1-smooth(.45,.95,sz);if(wq<=0||!F.b[i])continue;const dens=sh*pres*(q?.62:.5);if(F.t[i]/255>dens)continue;const ph=F.p[i]/255*6.283,gn=Math.pow(Math.abs(Math.cos(ph+nq*5+nr*4+tl)),5),k=F.b[i]/255*wq*(.16+1.05*gn)*(.45+.55*gl);let c0=f[GC][i]/sr,c1=f[GC+1][i]/sr,c2=f[GC+2][i]/sr;
             if(c0>.97&&c1>.97&&c2>.97){const z=ph+nq*3+tl;c0=.6+.4*Math.sin(z);c1=.6+.4*Math.sin(z+2.1);c2=.6+.4*Math.sin(z+4.2);}r+=c0*k*.85;g+=c1*k*.85;b+=c2*k*.85;}}
       }else{r=a0;g=a1;b=a2;}
-      if(this.lips&&this.E[i]>0){const c=Math.min(1,this.light[i*3+1]*1.25);sp*=c*c*c;}sp*=lt.s;o[p]=255*toGam(clamp((r*l0+sp)*lt.t[0]));o[p+1]=255*toGam(clamp((g*l1+sp)*lt.t[1]));o[p+2]=255*toGam(clamp((b*l2+sp)*lt.t[2]));o[p+3]=255*al;}
+      if(this.lips&&this.E[i]>0){const c=Math.min(1,this.light[i*3+1]*1.25);sp*=c*c*c;}sp*=lt.s;o[p]=255*toGam(clamp((r*l0+sp)*lt.t[0]));o[p+1]=255*toGam(clamp((g*l1+sp)*lt.t[1]));o[p+2]=255*toGam(clamp((b*l2+sp)*lt.t[2]));o[p+3]=255*(clip?clip[i]*clamp((m+st)*40):al);}
     if(this.lips){const E=this.edges||(this.edges=this.findEdges()),t=[];for(const i of E){const p=i*4,u=p-W*4,d=p+W*4;for(let c=0;c<3;c++)t.push((o[p+c]*2+o[u+c]+o[d+c])/4);}E.forEach((i,k)=>{const x=i%W,y=i/W|0;if(x<D[0]||x>D[2]||y<D[1]||y>D[3])return;for(let c=0;c<3;c++)this.aa===0?0:o[i*4+c]=t[k*3+c];});}
     if(!to&&this.cx)this.cx.putImageData(this.img,0,0,D[0],D[1],D[2]-D[0]+1,D[3]-D[1]+1);return this.cv;}
   findEdges(){const r=[],P=this.part,W=this.W;for(let y=1;y<this.H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if((P[i]===3)!==(P[i-W]===3)||(P[i]===3)!==(P[i+W]===3))r.push(i);}return r;}
@@ -85,7 +86,7 @@ export class Surface{
   setLight(id){this.lit=LIGHTS[id]||LIGHTS.day;this.lightId=id;this.dirty=[0,0,this.W-1,this.H-1];}
   // ---- styles, auto apply, measurement ----
   styleMap(style){const o={},r=new Float32Array(this.n);for(let i=0;i<this.n;i++){if(this.alpha[i]<.5)continue;o.u=this.U[i];o.v=this.V[i];o.part=this.part[i];o.e=this.E[i];r[i]=styleAt(style,o);}return r;}
-  fill(style,paint,amount=1,k=1){const t=this.styleMap(style),f=this.f;for(let i=0;i<this.n;i++){const q=t[i]*amount*k;if(q>.004&&this.block[i]<.5)this.deposit(i,q*(1+(vnoise(i%this.W*.12,(i/this.W|0)*.05)-.5)*.10),paint);}this.f[WT].fill(0);this.dirty=[0,0,this.W-1,this.H-1];}
+  fill(style,paint,amount=1,k=1){const t=this.styleMap(style),f=this.f;for(let i=0;i<this.n;i++){const q=t[i]*amount*k;if(q>.004&&this.block[i]<.5)this.deposit(i,q*(this.clip?this.mask[i]:1)*(1+(vnoise(i%this.W*.12,(i/this.W|0)*.05)-.5)*.10),paint);}this.f[WT].fill(0);this.dirty=[0,0,this.W-1,this.H-1];}
   /** Average film colour (no lighting, no highlights) in patches across the lips, against a target product. */
   measure(style,targetPaint){const t=this.styleMap(style),f=this.f,W=this.W,ref=.62;let sT=0,sC=0,up=[0,0],lo=[0,0],dif=0,nL=0,out=0,cor=0,mean=0,m2=0,nn=0;const tol=style==='overlined'||style==='blurred'?6:2.2,P=new Map();
     for(let i=0;i<this.n;i++){const m=f[M][i],pt=this.part[i];if(pt===3||this.alpha[i]<.5)continue;const c=clamp(m/ref),T=t[i];

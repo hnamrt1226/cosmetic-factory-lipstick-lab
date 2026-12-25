@@ -14,7 +14,7 @@ export function clean(o,ING){const b=fresh();if(!isObj(o))return b;for(const k i
   if(b.products.some(p=>p.streaks&&p.streaks.length!==2))b.products.forEach(p=>{if(p.streaks?.length!==2)p.streaks=null;});
   b.hist=(Array.isArray(b.hist)?b.hist:[]).filter(x=>isObj(x)&&Array.isArray(x.lab)).slice(-60);b.colls=(Array.isArray(b.colls)?b.colls:[]).filter(x=>typeof x==='string').slice(0,40);b.samples=(Array.isArray(b.samples)?b.samples:[]).map(F).filter(Boolean).slice(0,8);
   if(!isObj(b.order)||!isObj(b.order.client))b.order=null;if(!isObj(b.current)||!F(b.current.f))b.current=null;for(const k of['draft','wear']){const f=isObj(b[k])&&F(b[k].f);if(!f)b[k]=null;else b[k].f=f;}
-  if(!isObj(b.client)||!b.client.lips)b.client=null;if(!/^#[0-9a-f]{6}$/i.test(b.target?.hex||''))b.target=null;return b;}
+  if(!isObj(b.client)||!b.client.id)b.client=null;if(!/^#[0-9a-f]{6}$/i.test(b.target?.hex||''))b.target=null;return b;}
 export async function load(ING){let a=null;try{a=JSON.parse(localStorage.getItem(KEY));}catch{}const d=await Promise.race([kv.get('save'),new Promise(r=>setTimeout(()=>r(undefined),2500))]);const s=!d?a:!a?d:(a.t||0)>(d.t||0)?{...a,products:(a.products||[]).map(p=>({...p,img:p.img||d.products?.find(q=>q.id===p.id)?.img}))}:d;return clean(s,ING);}
 let timer;export function persist(s,now=false){s.t=Date.now();clearTimeout(timer);const go=()=>{const j=JSON.parse(JSON.stringify(s));kv.set('save',j);};
   try{localStorage.setItem(KEY,JSON.stringify({...s,products:s.products.map(({img,...p})=>p)}));}catch{}if(now)go();else timer=setTimeout(go,250);}
