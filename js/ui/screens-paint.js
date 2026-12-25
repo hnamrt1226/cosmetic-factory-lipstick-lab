@@ -1,5 +1,5 @@
 // Finishing, manual makeup, swatch studio.
-import{G,screen,go,save,isOrder,lastClient,setClient,saveFace,allLipsticks,smearEl,analyse,validate,makeProduct,saveProduct,texName,mixName}from'./game.js';
+import{G,screen,go,save,isOrder,lastClient,setClient,saveFace,allLipsticks,smearEl,analyse,validate,makeProduct,saveProduct,texName}from'./game.js';
 import{h,L,icon,ib,btn,seg,slider,toggle,sheet,closeSheet,toast,ask,askText}from'./dom.js';
 import{FaceView,wearing,paintFor}from'./face-view.js';import{ensure}from'../render/photo.js';import{drawProduct,productPic}from'../render/product.js';import{limbSurface,lipSample}from'../render/limb.js';import{LIGHTS,paintOf}from'../render/surface.js';
 import{FORMS,FORM,PACKS,SKINS}from'../data/products.js';import{CLIENTS,SKIN_TYPES,LIP_TYPES}from'../data/clients.js';import{STYLES}from'../core/orders.js';import{score}from'../core/scoring.js';import{clamp}from'../core/color.js';import{sfx,buzz}from'../audio/sfx.js';
@@ -28,7 +28,7 @@ screen('makeup',(el,opt)=>{const s=G.s,o=isOrder()&&!(opt.resume?s.mkFree:opt.fr
   const client=o?o.client:(s.mkFree&&s.client)||lastClient();const key=client.id;let S=G.face?.id===key&&!(opt.trial&&s.mkTrial&&false)?G.face.S:null;
   const host=h('div.facev'),v=new FaceView(host,{client,S,view:'close',change:()=>{saveFace(v.S,client);st();},need:()=>productSheet(setProd)});v.pad={t:56,b:0};if(!S&&G.savedFace?.client===key){v.S.load(G.savedFace.d);}G.savedFace=null;G.face={id:key,S:v.S};v.opt=mem.opt;v.setLight(mem.light);v.view('close',true);
   const tb={},pbtn=h('button.prodb',{type:'button','aria-label':L('Đổi son','Change lipstick'),onclick:()=>{sfx.click();productSheet(setProd);}});
-  function setProd(p){prod=p;s.wear={...p,img:null};v.setProduct(p);pbtn.replaceChildren(pic(productPic(p,40,54)),h('span',p.name?(p.starter?L(p.vi,p.en):p.name):mixName(p.f)));if(v.auto)v.preview(null),autoRow.classList.remove('in');if(['blend','swab','pad','hand'].includes(v.tool))setTool(FORM[p.form||p.f.form].tool);save();}
+  function setProd(p){prod=p;s.wear={...p,img:null};v.setProduct(p);pbtn.replaceChildren(pic(productPic(p,40,54)),h('span',p.name?(p.starter?L(p.vi,p.en):p.name):texName(p.f)));if(v.auto)v.preview(null),autoRow.classList.remove('in');if(['blend','swab','pad','hand'].includes(v.tool))setTool(FORM[p.form||p.f.form].tool);save();}
   function setTool(t){v.tool=t;v.redraw=true;for(const k in tb)tb[k].classList.toggle('on',k===t);}
   const st=()=>{bU.disabled=!v.S.undoS.length;bR.disabled=!v.S.redoS.length;};const bU=ib('undo',L('Hoàn tác','Undo'),()=>v.undo()),bR=ib('redo',L('Làm lại','Redo'),()=>v.redo());
   const tools=h('div.tools.mk',TL.map(([t,ic,n])=>tb[t]=ib(ic,L(n),()=>setTool(t),{text:true})));
@@ -42,7 +42,7 @@ screen('makeup',(el,opt)=>{const s=G.s,o=isOrder()&&!(opt.resume?s.mkFree:opt.fr
     else go(s.mkFree?'home':'bench');}
   /** Optional help: keeps hand strokes to the inner lips, or fades them outward. */
   const zone=seg([['full',L('Full môi','Full lips')],['inner',L('Lòng môi','Inner lips')],['ombre','Ombre']],'full',k=>{v.S.guide=k==='full'?null:v.S.styleMap(k);});v.S.guide=null;
-  const photo=ib('cam',L('Chụp ảnh','Photo'),()=>savePng(prod?adCard({...prod,form:prod.form||prod.f.form,name:prod.starter?L(prod.vi,prod.en):prod.name||mixName(prod.f)},v.shot(1080,1350,'face',{poster:true})):v.shot(1080,1350,'face'),'lipstick-lab'),{text:true});
+  const photo=ib('cam',L('Chụp ảnh','Photo'),()=>savePng(prod?adCard({...prod,form:prod.form||prod.f.form,name:prod.starter?L(prod.vi,prod.en):prod.name||texName(prod.f)},v.shot(1080,1350,'face',{poster:true})):v.shot(1080,1350,'face'),'lipstick-lab'),{text:true});
   el.append(host,h('div.topbar',ib('back',L('Quay lại','Back'),()=>go(serve?'finish':s.mkFree?'home':'bench')),o?h('button.mini',{type:'button',onclick:()=>{sfx.click();sheet(o.client.name,orderBody(o));}},targetEl(o)||icon('list',22),h('span.q1',L('Yêu cầu','Request'))):h('button.mini',{type:'button',onclick:()=>{sfx.click();clients();}},icon('user',20),h('span.q1',L('Đổi khách','Change face'))),h('span.sp'),bU,bR,btn(serve?L('Giao khách','Hand over'):L('Xong','Done'),done,{cls:'pri'})),h('div.side',hold,spl,zm,mir,li,au,photo,se),autoRow,h('div.dock.mkd',h('div.zonebar',h('span',L('Vùng tô','Area')),zone),pbtn,tools));
   setProd(prod);setTool(FORM[prod.form||prod.f.form].tool);st();if(o&&o.style!=='full'&&s.hints)toast(L('Khách muốn kiểu ','Requested style: ')+L(STYLES[o.style]));
   const kd=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();e.shiftKey?v.redo():v.undo();}else if((e.ctrlKey||e.metaKey)&&e.key==='y'){e.preventDefault();v.redo();}};addEventListener('keydown',kd);G.mk=v;return{destroy(){removeEventListener('keydown',kd);v.destroy();}};});

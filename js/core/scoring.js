@@ -3,9 +3,11 @@
 import{deltaE,clamp}from'./color.js';
 import{analyse}from'./formula.js';
 import{CONDS}from'./orders.js';
-export const colorScore=(d,free=0)=>{d=Math.max(0,d-Math.max(free,1.2));return Math.pow(clamp(1-d/24),1.3);};
+/** Expert mode halves every tolerance. Normal play forgives what an eye can hardly see. */
+export const RULES={expert:false};
+export const colorScore=(d,free=0)=>{d=Math.max(0,d-(RULES.expert?Math.max(free/2,.4):Math.max(free,1.6)));return Math.pow(clamp(1-d/24),1.3);};
 export const similarity=(a,b)=>Math.round(colorScore(deltaE(a,b))*1000)/10;
-export function colorHints(me,t){const h=[],dL=me[0]-t[0],C=l=>Math.hypot(l[1],l[2]),dC=C(me)-C(t),d=deltaE(me,t);if(d<1.2)return h;
+export function colorHints(me,t){const h=[],dL=me[0]-t[0],C=l=>Math.hypot(l[1],l[2]),dC=C(me)-C(t),d=deltaE(me,t);if(d<(RULES.expert?.4:1.6))return h;
   let dh=(Math.atan2(me[2],me[1])-Math.atan2(t[2],t[1]))*180/Math.PI;if(dh>180)dh-=360;if(dh<-180)dh+=360;const arc=dh*Math.PI/180*Math.sqrt(C(me)*C(t));
   const warm=Math.cos(Math.atan2(t[2],t[1])-.6)>0,h0=[];
   if(Math.abs(dL)>1.2)h0.push([Math.abs(dL),dL<0?['Màu hơi tối','A bit too dark']:['Màu hơi sáng','A bit too light']]);
@@ -14,7 +16,7 @@ export function colorHints(me,t){const h=[],dL=me[0]-t[0],C=l=>Math.hypot(l[1],l
   return h0.sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1]);}
 const TH={gloss:[['Chưa đủ bóng','Not shiny enough'],['Quá bóng','Too shiny']],coverage:[['Quá trong, cần che phủ hơn','Too sheer'],['Quá đục, cần trong hơn','Too opaque']],visc:[['Chất son hơi lỏng','A bit thin'],['Chất son hơi đặc','A bit thick']],blur:[['Chưa đủ mịn','Not blurred enough'],['Viền quá mờ, cần sắc nét hơn','Too blurred']],stain:[['Lưu màu chưa đủ','Does not stain enough'],['Bám màu quá nhiều','Stains too much']]};
 export function textureScore(p,tex){const h=[],by={};if(!tex)return{s:1,h,by};let s=0;
-  for(const k of tex.keys){let e;if(tex.range){const[a,b]=tex.range[k];e=p[k]<a?p[k]-a:p[k]>b?p[k]-b:0;}else{const d=p[k]-tex.props[k];e=Math.sign(d)*Math.max(0,Math.abs(d)-tex.free);}
+  for(const k of tex.keys){let e;if(tex.range){const[a,b]=tex.range[k];e=p[k]<a?p[k]-a:p[k]>b?p[k]-b:0;}else{const d=p[k]-tex.props[k];e=Math.sign(d)*Math.max(0,Math.abs(d)-tex.free*(RULES.expert?.5:1));}
     const v=clamp(1-Math.abs(e)/42);by[k]=v;s+=v;if(v<.985)h.push([Math.abs(e),TH[k][e<0?0:1]]);}
   return{s:Math.pow(s/tex.keys.length,1.35),h:h.sort((a,b)=>b[0]-a[0]).map(x=>x[1]),by};}
 /** Live evaluation used on the bench and at the end. applied = measured lip data, if any. */
@@ -33,6 +35,8 @@ export function evaluate(o,f,applied){
   let mult=1;for(const c of o.conds||[])if(!CONDS[c].ok(f,a)){mult*=.85;hints.push(['Chưa đúng điều kiện: '+CONDS[c].vi,'Condition missed: '+CONDS[c].en]);}
   if(o.form&&f.form!==o.form){mult*=.85;hints.push(['Sai dạng sản phẩm khách cần','Wrong product form']);}
   return{S,W,mult,hints,a};}
+/** What the bench shows while mixing: only what this client asked for, before any painting. */
+export function live(o,f,applied){const e=evaluate(o,{...f,form:o.form||f.form},applied);let t=0,w=0;for(const k in e.W){t+=e.W[k]*e.S[k];w+=e.W[k];}return{pct:Math.round((w?t/w:1)*e.mult*1000)/10,hints:e.hints};}
 export function applyScore(o,p){const h=[],cov=clamp((p.cover-.25)/.62),sty=clamp((p.style-.45)/.38),sm=clamp(1-Math.max(0,p.smear-.015)/.18),ev=clamp((p.even-.35)/.35);
   if(cov<.97)h.push(p.upper<p.lower-.08?['Môi trên chưa được tô hết','The upper lip is not fully covered']:p.lower<p.upper-.08?['Môi dưới chưa được tô hết','The lower lip is not fully covered']:['Còn vùng môi chưa có son','Some of the lip is bare']);
   if(sm<.98)h.push(p.corners>.4?['Vùng khóe môi bị lem','Smudged at the corners']:['Son lem ra ngoài viền môi','Lipstick outside the lip line']);

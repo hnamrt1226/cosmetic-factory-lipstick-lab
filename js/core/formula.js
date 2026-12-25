@@ -28,7 +28,7 @@ export function analyse(f){
   const ids=Object.keys(r).sort(),m=mix(ids.map(id=>{const i=ING[id],o=optics(i.hex,i.s,i.dark??1);return{K:o.K,s:o.s,f:r[id]};}));
   const share=baseShare(f),w=Object.fromEntries(share),p={gloss:0,visc:0,soft:0,blur:0,stain:0,spread:0,milk:0,firm:0},look={elastic:0,foam:0,grain:0,creep:0};let coat=0;
   for(const[id,v]of share){const b=ING[id];for(const k in p)p[k]+=b.p[k]*v;for(const k in look)look[k]+=b.look[k]*v;coat+=b.coat*v;}
-  for(const[a,b,fx]of PAIRS)if(w[a]&&w[b]){const q=4*w[a]*w[b];for(const k in fx)p[k]+=fx[k]*q;}
+  for(const[a,b,fx]of PAIRS)if(w[a]&&w[b]){const q=4*w[a]*w[b];for(const k in fx)if(k in p)p[k]+=fx[k]*q;else look[k]+=fx[k]*q;}
   const pig=sumKind(r,'pigment');
   // pigment is a fine powder: it dulls, thickens and stains
   p.gloss-=pig*55;p.visc+=pig*38;p.stain+=pig*70*(1-p.stain/100);p.spread-=pig*30;p.blur+=pig*20;p.firm+=pig*20;look.grain+=pig*.5;
@@ -65,7 +65,7 @@ export function validate(f){const issues=[],r=fracs(f),t=total(f);
   if(sumKind(r,'glitter')>LIMITS.glitter)issues.push({vi:'Quá nhiều nhũ, son sẽ sạn. Thêm chất nền.',en:'Too much glitter, it will feel gritty. Add base.'});
   return{ok:!issues.length,issues};}
 export const formsFor=f=>['solid','liquid','pot'].filter(form=>validate({...f,form}).ok);
-/** Descriptive name only; behaviour always comes from the numbers. */
+/** Name for bases outside the everyday six. */
 export function mixName(f){const s=baseShare(f).filter(x=>x[1]>=.08).slice(0,3);if(!s.length)return'Lip Mix';
   const fx=analyse(f).props,pre=fx.shimmer>30?'Sparkling ':fx.metal>35?'Metallic ':'';
   return pre+[...s.slice(1).sort((a,b)=>b[1]-a[1]).map(x=>ING[x[0]].adj),ING[s[0][0]].noun].join(' ');}

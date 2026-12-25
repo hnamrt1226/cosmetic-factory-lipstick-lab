@@ -3,7 +3,7 @@ const KEY='lipstick-lab-v1';let dbp=null;
 const open=()=>dbp||(dbp=new Promise((ok,no)=>{let q;try{q=indexedDB.open('lipstick-lab',1);}catch(e){return no(e);}q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);q.onblocked=()=>no(new Error('blocked'));}));
 const tx=async(m,f)=>{const d=await open();return new Promise((ok,no)=>{const t=d.transaction('kv',m),r=f(t.objectStore('kv'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error);});};
 export const kv={get:k=>tx('readonly',s=>s.get(k)).catch(()=>undefined),set:(k,v)=>tx('readwrite',s=>s.put(v,k)).catch(()=>false),del:k=>tx('readwrite',s=>s.delete(k)).catch(()=>false)};
-export const fresh=()=>({v:1,t:0,lang:'vi',sound:true,haptic:true,hints:true,tech:false,sandbox:false,served:0,stars:0,xp:0,hist:[],products:[],colls:[],order:null,mode:'career',where:'home',samples:[],current:null,prevMode:'client',best:0,draft:null,wear:null,resume:null,target:null,client:null,benchLight:null,mkFree:false,mkTrial:false,mkServe:false});
+export const fresh=()=>({v:1,t:0,lang:'vi',sound:true,haptic:true,hints:true,tech:false,sandbox:false,served:0,stars:0,xp:0,hist:[],products:[],colls:[],order:null,mode:'career',where:'home',samples:[],current:null,prevMode:'client',best:0,draft:null,wear:null,resume:null,target:null,client:null,benchLight:null,mkFree:false,mkTrial:false,mkServe:false,expert:false,book:{}});
 const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
 const okF=f=>isObj(f)&&isObj(f.parts)&&Object.values(f.parts).every(v=>Number.isFinite(v)&&v>=0);
 /** Anything read from disk or an imported file goes through here. */
@@ -13,6 +13,7 @@ export function clean(o,ING){const b=fresh();if(!isObj(o))return b;for(const k i
   b.products=(Array.isArray(b.products)?b.products:[]).map(p=>{const f=F(p?.f);return f&&{...p,f,id:String(p.id),name:String(p.name||'Lipstick').slice(0,60),img:img(p.img),streaks:Array.isArray(p.streaks)?p.streaks.map(F).filter(Boolean):null};}).filter(Boolean);
   if(b.products.some(p=>p.streaks&&p.streaks.length!==2))b.products.forEach(p=>{if(p.streaks?.length!==2)p.streaks=null;});
   b.hist=(Array.isArray(b.hist)?b.hist:[]).filter(x=>isObj(x)&&Array.isArray(x.lab)).slice(-60);b.colls=(Array.isArray(b.colls)?b.colls:[]).filter(x=>typeof x==='string').slice(0,40);b.samples=(Array.isArray(b.samples)?b.samples:[]).map(F).filter(Boolean).slice(0,8);
+  const bk={};if(isObj(b.book))for(const k in b.book){const e=b.book[k],f=isObj(e)&&F({parts:e.parts});if(/^[a-z+]{3,40}$/.test(k)&&f&&/^#[0-9a-f]{6}$/i.test(e.hex))bk[k]={parts:f.parts,hex:e.hex,date:+e.date||0};}b.book=bk;
   if(!isObj(b.order)||!isObj(b.order.client))b.order=null;if(!isObj(b.current)||!F(b.current.f))b.current=null;for(const k of['draft','wear']){const f=isObj(b[k])&&F(b[k].f);if(!f)b[k]=null;else b[k].f=f;}
   if(!isObj(b.client)||!b.client.id)b.client=null;if(!/^#[0-9a-f]{6}$/i.test(b.target?.hex||''))b.target=null;return b;}
 export async function load(ING){let a=null;try{a=JSON.parse(localStorage.getItem(KEY));}catch{}const d=await Promise.race([kv.get('save'),new Promise(r=>setTimeout(()=>r(undefined),2500))]);const s=!d?a:!a?d:(a.t||0)>(d.t||0)?{...a,products:(a.products||[]).map(p=>({...p,img:p.img||d.products?.find(q=>q.id===p.id)?.img}))}:d;return clean(s,ING);}

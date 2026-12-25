@@ -1,14 +1,16 @@
 // Shared game state, navigation and small rendering helpers.
-import*as store from'../store/save.js';import{ING,BASES}from'../data/ingredients.js';import{Palette}from'../sim/palette.js';import{lang,L,h,toast}from'./dom.js';import{audio}from'../audio/sfx.js';
-import{makeOrder,freshSeed}from'../core/orders.js';import{analyse,total,mixName,baseShare,validate,formsFor}from'../core/formula.js';import{FORM}from'../data/products.js';import{STARTERS}from'../data/starters.js';import{smear}from'../render/limb.js';import{hexToRgb,rgbToHsl,hexToLab}from'../core/color.js';import{CLIENTS,CLIENT}from'../data/clients.js';import{ensure,ready,loadPack}from'../render/photo.js';
+import*as store from'../store/save.js';import{ING,BASES,gramOf}from'../data/ingredients.js';import{Palette}from'../sim/palette.js';import{lang,L,h,toast}from'./dom.js';import{audio}from'../audio/sfx.js';
+import{makeOrder,freshSeed}from'../core/orders.js';import{analyse,total,mixName,baseShare,validate,formsFor}from'../core/formula.js';import{FORM}from'../data/products.js';import{STARTERS}from'../data/starters.js';import{smear}from'../render/limb.js';import{texture}from'../core/textures.js';import{RULES}from'../core/scoring.js';import{hexToRgb,rgbToHsl,hexToLab}from'../core/color.js';import{CLIENTS,CLIENT}from'../data/clients.js';import{ensure,ready,loadPack}from'../render/photo.js';
 export const G={s:store.fresh(),pal:null,face:null};
 export const save=now=>store.persist(G.s,now);
-export function applySettings(){lang.v=G.s.lang;audio.on=G.s.sound;audio.haptic=G.s.haptic;document.documentElement.lang=G.s.lang;}
+export function applySettings(){lang.v=G.s.lang;audio.on=G.s.sound;audio.haptic=G.s.haptic;RULES.expert=G.s.expert;document.documentElement.lang=G.s.lang;}
 const screens={};export const screen=(n,f)=>screens[n]=f;let cur=null;
 let nav=0;
 /** Opens a screen; if the portraits it needs are still downloading, waits for them first. */
-export function go(name,o={}){const t=++nav,need=[lastClient().id,G.s.client?.id].filter(id=>id&&!ready(id));if(name!=='home'&&need.length){document.body.classList.add('busy');Promise.all(need.map(ensure)).then(()=>t===nav&&go(name,o),()=>t===nav&&toast(L('Chưa tải được ảnh khách, kiểm tra mạng rồi thử lại nhé','Could not load the portrait. Check your connection and try again'))).finally(()=>document.body.classList.remove('busy'));return;}
-  const root=document.getElementById('app');cur?.destroy?.();root.replaceChildren();const el=h('main.scr.'+name);root.append(el);G.s.where=['bench','makeup','finish'].includes(name)?name:'home';save();cur=screens[name](el,o)||{};G.view=cur;G.name=name;scrollTo(0,0);requestAnimationFrame(()=>el.classList.add('in'));}
+export function go(name,o={}){const t=++nav,need=[lastClient().id,G.s.client?.id,G.s.order?.model].filter(id=>id&&!ready(id));if(name!=='home'&&need.length){document.body.classList.add('busy');Promise.all(need.map(ensure)).then(()=>t===nav&&go(name,o),()=>t===nav&&toast(L('Chưa tải được ảnh khách, kiểm tra mạng rồi thử lại nhé','Could not load the portrait. Check your connection and try again'))).finally(()=>document.body.classList.remove('busy'));return;}
+  const root=document.getElementById('app');cur?.destroy?.();root.replaceChildren();const el=h('main.scr.'+name);root.append(el);G.s.where=['bench','makeup','finish'].includes(name)?name:'home';save();try{cur=screens[name](el,o)||{};}catch(e){console.error(e);cur=null;return failed(el);}G.view=cur;G.name=name;scrollTo(0,0);requestAnimationFrame(()=>el.classList.add('in'));}
+/** A screen that cannot be shown must never trap the player: offer the menu, and start there next time. Nothing is erased. */
+export function failed(el){el=el||document.querySelector('.scr');G.s.where='home';G.name='failed';save(true);el.replaceChildren(h('div.fail',h('h2',L('Màn này chưa mở được','This screen could not open')),h('p',L('Đĩa trộn và bộ sưu tập của bạn vẫn còn nguyên. Hãy về trang chính rồi thử lại.','Your plate and collection are safe. Go back to the menu and try again.')),h('button.btn.pri',{type:'button',onclick:()=>go('home')},L('Về trang chính','Back to menu'))));requestAnimationFrame(()=>el.classList.add('in'));}
 export const refresh=()=>go(G.name);
 // ---- working plate ----
 export const newPlate=()=>innerHeight>innerWidth*1.050?new Palette(288,384):new Palette();
@@ -26,12 +28,17 @@ export function setClient(c){G.s.client=c;G.face=G.savedFace=null;clearTimeout(f
 export function fixClients(s){const f=c=>c&&(CLIENT[c.id]||CLIENTS[[...String(c.id)].reduce((a,k)=>(a*31+k.charCodeAt(0))>>>0,7)%CLIENTS.length]);if(s.order)s.order.client=f(s.order.client);s.client=f(s.client)||null;return s;}
 // ---- wording ----
 export const pct=v=>(Math.round(v*1000)/10).toString().replace('.',lang.v==='vi'?',':'.')+'%';
-export const texName=f=>{const s=baseShare(f).slice(0,3);return s.length?s.map(x=>L(ING[x[0]])).join(' + '):L('Chưa có chất son','No base yet');};
-export function formulaRows(f){const t=total(f)||1;return Object.entries(f.parts).filter(e=>e[1]>1e-4).sort((a,b)=>b[1]-a[1]).map(([id,m])=>h('li',h('i.dot',{style:{background:ING[id].hex}}),h('span',L(ING[id])),h('b',pct(m/t))));}
+export const texName=f=>{const t=texture(f);return t?L(t.vi,t.en):L('Chưa có chất son','No base yet');};
+/** Weight as the player counts it: taps of 1 g. */
+export const grams=(id,m)=>String(Math.round(m/gramOf(id)*10)/10).replace('.',L(',','.'))+' g';
+export function formulaRows(f,g){const t=total(f)||1;return Object.entries(f.parts).filter(e=>e[1]>1e-4).sort((a,b)=>b[1]-a[1]).map(([id,m])=>h('li',h('i.dot',{style:{background:ING[id].hex}}),h('span',L(ING[id])),h('b',g?grams(id,m):pct(m/t))));}
 export const formulaText=f=>{const t=total(f)||1;return Object.entries(f.parts).filter(e=>e[1]>1e-4).sort((a,b)=>b[1]-a[1]).map(([id,m])=>`${L(ING[id])} ${pct(m/t)}`).join('\n');};
 export const colorInfo=hex=>{const r=hexToRgb(hex).map(Math.round),q=rgbToHsl(r),l=hexToLab(hex);return[['HEX',hex.toUpperCase()],['RGB',r.join(', ')],['HSL',`${Math.round(q[0])}, ${Math.round(q[1])}, ${Math.round(q[2])}`],['Lab',l.map(v=>v.toFixed(1)).join(', ')]];};
 export const smearEl=(f,w=96,hh=48,o={})=>{const c=smear(f,w,hh,o);c.className='smear';c.style.width=w+'px';c.style.height=hh+'px';return c;};
 export const allLipsticks=()=>[...(G.s.order?.given||[]).map(g=>({...g,form:g.f.form,skin:'silver'})),...G.s.products,...STARTERS];
-export function makeProduct(f,o={}){const form=o.form||f.form||formsFor(f)[0]||'pot';return{id:'P'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name:o.name||mixName(f),f:{...f,form},form,pack:o.pack||FORM[form].pack[0],skin:o.skin||'silver',streaks:o.streaks||null,date:Date.now(),rating:null,fav:false,coll:'',img:null};}
+export function makeProduct(f,o={}){const form=o.form||f.form||formsFor(f)[0]||'pot';return{id:'P'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name:o.name||autoName(f),f:{...f,form},form,pack:o.pack||FORM[form].pack[0],skin:o.skin||'silver',streaks:o.streaks||null,date:Date.now(),rating:null,fav:false,coll:'',img:null};}
+const autoName=f=>{const t=texture(f),p=analyse(f).props;return t?L((p.shimmer>30?'Nhũ ':p.metal>35?'Ánh kim ':'')+t.vi,(p.shimmer>30?'Sparkling ':p.metal>35?'Metallic ':'')+t.en):mixName(f);};
+/** Writes a texture into the notebook the first time it is made. Returns it only when it is new. */
+export function discover(f){const t=texture(f),b=G.s.book;if(!t||b[t.id])return null;const parts={};for(const[k,v]of baseShare(f))if(v>.02)parts[k]=Math.round(v*100)/100;b[t.id]={parts,hex:analyse(f).bulkHex,date:Date.now()};save();return t;}
 export function saveProduct(p){const i=G.s.products.findIndex(q=>q.id===p.id);if(i>=0)G.s.products[i]=p;else G.s.products.unshift(p);save();}
 export{analyse,validate,formsFor,total,mixName,toast,ING,BASES};

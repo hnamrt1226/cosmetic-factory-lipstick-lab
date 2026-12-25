@@ -31,7 +31,7 @@ void main(){vec2 fc=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),p=(fc-view.xy)/vie
   float e=.55;vec2 gd=vec2(H(p+vec2(e,0))-H(p-vec2(e,0)),H(p+vec2(0,e))-H(p-vec2(0,e)))/(2.*e);
   float cov=smoothstep(.03,.20,h);
   float nz=vn(p*3.3)*.6+vn(p*7.1)*.4-.5;vec2 nb=vec2(vn(p*3.3+vec2(.35,0))-vn(p*3.3-vec2(.35,0)),vn(p*3.3+vec2(0,.35))-vn(p*3.3-vec2(0,.35)));
-  gd+=nb*(gr*.55+dry*1.6)*cov;
+  gd+=nb*(gr*.16+dry*.7)*cov;
   if(fo>.03){vec2 q=p*1.15;float a=vn(q+7.)-vn(q+7.2);gd+=vec2(vn(q+vec2(.3,0))-vn(q-vec2(.3,0)),vn(q+vec2(0,.3))-vn(q-vec2(0,.3)))*fo*1.1;}
   vec3 n=normalize(vec3(-gd*.62,1.));
   float op=1.-dot(t2,vec3(.333));
@@ -41,7 +41,7 @@ void main(){vec2 fc=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),p=(fc-view.xy)/vie
   float rim=max(0.,dot(normalize(n.xy+1e-5),-L.xy))*length(n.xy);
   vec3 thr=t2*st*(.90+.55*rim*(1.-op)+ela*.1);
   vec3 f=body+thr*(1.-.3*occ)+ (r0+t2*.35)*rim*(1.-op)*.35;
-  f*=1.+dry*(vn(p*5.)-.5)*.55+gr*nz*.10;
+  f*=1.+dry*(vn(p*5.)-.5)*.55+gr*nz*.04;
   vec3 rr=reflect(vec3(0,0,-1),n);float ro=1.-g;float sp=env(rr.xy,ro)*mix(.045,1.05,g*g)*(1.-dry);float fr=.55+.45*pow(1.-n.z,2.);
   sp+=mix(.10,.02,g)*max(0.,dot(n,normalize(L+vec3(0,0,1))))*0.6;
   f+=sp*fr*spk*vec3(1.);
@@ -57,7 +57,7 @@ const FP=`#version 300 es
 precision mediump float;in vec4 v;in float rt;out vec4 O;void main(){vec2 p=gl_PointCoord*2.-1.;float c=cos(rt),s=sin(rt);p=mat2(c,-s,s,c)*p;float d=max(abs(p.x),abs(p.x)*.5+abs(p.y)*.87);float a=smoothstep(.95,.75,d)*v.a;O=vec4(v.rgb*a,a*.85);}`;
 export class SteelRenderer{
   constructor(canvas,pal){this.cv=canvas;const gl=this.gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true});if(!gl)throw new Error('webgl2');
-    canvas.addEventListener('webglcontextlost',e=>e.preventDefault());canvas.addEventListener('webglcontextrestored',()=>{this.init();this.setPalette(this.pal);this.onrestore?.();});this.init();this.setPalette(pal);}
+    this.kind='gl';canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true;this.onlost?.();});canvas.addEventListener('webglcontextrestored',()=>{try{this.init();this.setPalette(this.pal);this.lost=false;this.onrestore?.();}catch{}});this.init();this.setPalette(pal);}
   init(){const gl=this.gl,mk=(v,f)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)&&!gl.isContextLost())throw new Error(gl.getShaderInfoLog(o));gl.attachShader(p,o);}gl.linkProgram(p);const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name);}return{p,u};};
     this.A=mk(VS,FS);this.B=mk(VP,FP);this.vao=gl.createVertexArray();this.vb=gl.createVertexArray();this.buf=gl.createBuffer();gl.bindVertexArray(this.vb);gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);
     for(const[n,o]of[['a',0],['b',16]]){const l=gl.getAttribLocation(this.B.p,n);if(l>=0){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,32,o);}}gl.bindVertexArray(null);}
@@ -65,6 +65,7 @@ export class SteelRenderer{
       gl.texImage2D(gl.TEXTURE_2D,0,i<2?gl.RGBA8:gl.RGBA16F,p.W,p.H,0,gl.RGBA,i<2?gl.UNSIGNED_BYTE:gl.FLOAT,null);return t;});p.dirty=[0,0,p.W-1,p.H-1];p.T2.fill(255);p.shade();this.upload([0,0,p.W-1,p.H-1]);}
   upload(d){const gl=this.gl,p=this.pal,[x0,y0,x1,y1]=d;gl.pixelStorei(gl.UNPACK_ROW_LENGTH,p.W);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,x0);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,y0);
     [p.R0,p.T2,p.mat].forEach((a,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,this.tx[i]);gl.texSubImage2D(gl.TEXTURE_2D,0,x0,y0,x1-x0+1,y1-y0+1,gl.RGBA,i<2?gl.UNSIGNED_BYTE:gl.FLOAT,a);});}
+  free(){this.onlost=this.onrestore=null;this.gl.getExtension('WEBGL_lose_context')?.loseContext();}
   /** view = [offsetX, offsetY, pixelsPerCell] in device pixels */
   draw(view,time=0,tint=[1,1,1],spk=1){const gl=this.gl,p=this.pal,d=p.shade();if(d)this.upload(d);const{width:w,height:h}=this.cv;gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
     for(let i=0;i<3;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,this.tx[i]);}

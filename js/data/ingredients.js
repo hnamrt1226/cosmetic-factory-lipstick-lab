@@ -28,24 +28,29 @@ P('violet','Tím','Purple','#6A3A9C',10,'Khử vàng, thêm tím','Cancels yello
 P('blue','Xanh Dương','Blue','#2B3F9E',9,'Làm màu lạnh đi','Cools the shade'),
 P('cyan','Xanh Cyan','Cyan','#1497BC',9,'Lạnh, khử cam','Cancels orange'),
 P('green','Xanh Lá','Green','#2F8F4E',10,'Khử đỏ','Cancels red')];
-// ---- 14 lip bases + 2 helpers. p = internal properties 0-100, coat = natural film thickness,
+/** The nine everyday shades; the other pigments sit under "more colours". */
+export const BASIC=['white','black','red','pink','orange','yellow','brown','violet','blue'];
+// ---- 14 lip bases + 2 helpers. Only the six in CORE are offered; the rest keep old saved lipsticks working. p = internal properties 0-100, coat = natural film thickness,
 // look = how it moves and looks in the cup. Colour stays near-clear: optics do the talking.
 const B=(id,vi,en,adj,noun,hex,s,coat,p,look,tvi,ten,o={})=>({id,kind:'base',vi,en,adj,noun,hex,s,coat,p:{gloss:p[0],visc:p[1],soft:p[2],blur:p[3],stain:p[4],spread:p[5],milk:p[6],firm:p[7]},look:{elastic:look[0],foam:look[1],grain:look[2],creep:look[3]},tipVi:tvi,tipEn:ten,dark:.5,...o});
 export const BASES=[
-B('matte','Lì','Matte','Soft Matte','Matte','#F2E9E4',1.1,1,[6,72,40,42,40,42,20,70],[0,0,.75,0],'Lì, đục, che phủ cao','Flat, opaque',{form:'jar'}),
+B('matte','Lì','Matte','Soft Matte','Matte','#F2E9E4',1.1,1.1,[6,72,40,42,40,42,20,70],[0,0,.75,0],'Lì, đục, che phủ cao','Flat, opaque',{form:'jar'}),
 B('velvet','Nhung','Velvet','Velvet','Velvet','#F4E6E5',.9,1,[18,60,72,82,42,72,15,32],[0,.1,.35,.05],'Mềm mịn, dễ tán','Soft and blendable',{form:'tube'}),
 B('creamy','Kem','Creamy','Creamy','Cream','#F7EEE8',.8,.95,[44,54,78,34,28,80,25,40],[0,0,.05,.12],'Kem mượt, bóng nhẹ','Smooth, light sheen',{form:'tube'}),
 B('mousse','Mousse','Mousse','Airy','Mousse','#F8ECEB',.6,.9,[14,42,88,74,40,78,20,10],[.12,1,.12,.1],'Xốp nhẹ, mờ','Airy and blurry',{form:'jar'}),
-B('water','Nước','Water','Watery','Water Tint','#F1F4F8',.02,.5,[36,4,50,30,88,88,0,0],[0,0,0,1],'Lỏng, trong, ngậm màu','Thin, clear, stains',{form:'drop'}),
+B('water','Nước','Water','Watery','Water Tint','#F1F4F8',.02,.4,[36,4,50,30,88,88,0,0],[0,0,0,1],'Lỏng, trong, ngậm màu','Thin, clear, stains',{form:'drop'}),
 B('gel','Gel','Gel','Gel','Gel Tint','#F3F2F6',.03,.65,[64,44,66,18,52,70,0,6],[.35,0,0,.35],'Trong, sánh, có chiều sâu','Clear with depth',{form:'tube'}),
-B('jelly','Thạch','Jelly','Jelly','Jelly','#F7EDF1',.025,.75,[74,58,60,14,60,62,2,18],[1,0,0,.25],'Trong như thạch, căng mọng','Bouncy, plump',{form:'jar'}),
-B('gloss','Bóng','Gloss','Glow','Gloss','#F7F3F4',.015,.9,[96,50,60,5,8,62,0,4],[.1,0,0,.35],'Bóng ướt, phản sáng mạnh','Wet shine',{form:'tube'}),
+B('jelly','Thạch','Jelly','Jelly','Jelly','#F7EDF1',.025,.58,[74,58,60,14,60,62,2,18],[1,0,0,.25],'Trong như thạch, căng mọng','Bouncy, plump',{form:'jar'}),
+B('gloss','Bóng','Gloss','Glow','Gloss','#F7F3F4',.015,.62,[96,50,60,5,8,62,0,4],[.1,0,0,.35],'Bóng ướt, phản sáng mạnh','Wet shine',{form:'tube'}),
 B('oil','Dầu','Oil','Oil','Lip Oil','#F8EBCB',.012,.45,[86,16,80,8,10,96,0,0],[0,0,0,.75],'Trong, trơn, bóng dầu','Clear and slippery',{form:'drop'}),
 B('milky','Sữa','Milky','Milky','Milk','#FCF5F2',3.2,.85,[52,34,74,40,24,76,96,6],[0,0,0,.3],'Trắng sữa, màu pastel','Milky, pastel',{form:'drop'}),
 B('balm','Sáp dưỡng','Balm','Balmy','Balm','#F6EEDD',.12,.8,[62,70,76,22,12,82,5,56],[0,0,.08,0],'Sáp mềm, bóng tự nhiên','Soft wax, natural shine',{form:'jar'}),
 B('butter','Bơ','Butter','Buttery','Butter','#F8EBCF',.4,.9,[50,62,92,40,18,92,12,43],[0,0,.04,.05],'Mềm tan, mượt','Melting and smooth',{form:'jar'}),
 B('mud','Bùn','Mud','Muddy','Mud','#EBDDD5',1.3,1.15,[4,88,62,92,48,56,22,36],[0,.1,1,0],'Đặc, lì, bột mịn','Dense, powdery',{form:'jar'}),
 B('satin','Satin','Satin','Satin','Satin','#F6EDEA',.55,.95,[42,58,66,38,30,70,10,46],[0,0,.1,.05],'Giữa lì và bóng','Between matte and gloss',{form:'tube'})];
+/** The six bases in the tray, with the one-line effect shown on a long press. */
+export const CORE=['matte','creamy','gloss','jelly','water','milky'];
+export const CORE_TIP={matte:['Đặc, lì, che phủ cao','Thick, flat, full cover'],creamy:['Mềm mượt, bóng nhẹ','Soft and smooth, light sheen'],gloss:['Trong, bóng ướt','Clear, wet shine'],jelly:['Trong, sánh, dẻo như thạch','Clear, bouncy, deep'],water:['Lỏng, trong, tạo hiệu ứng tint','Thin and clear, for tints'],milky:['Đục nhẹ, làm màu dịu và sáng','Cloudy, softens and lightens']};
 export const HELPERS=[
 {id:'wax',kind:'helper',vi:'Sáp cứng',en:'Hard Wax',hex:'#F1E4C6',s:.4,dark:.6,form:'jar',fx:{firm:190,visc:120,gloss:-40,spread:-50,soft:-60},tipVi:'Giúp thỏi son đứng vững',tipEn:'Makes a bullet hold'},
 {id:'blurp',kind:'helper',vi:'Bột làm mờ',en:'Blur Powder',hex:'#F3E7E4',s:1.8,dark:.6,form:'jar',fx:{gloss:-170,blur:210,visc:60,spread:-30,stain:20},tipVi:'Giảm bóng, mờ viền',tipEn:'Less shine, soft edge'}];
@@ -61,9 +66,21 @@ G('g_multi','Đa sắc','Holographic','#D9C6EC',[1,1,1],{shimmer:700,metal:90},.
 G('g_metal','Ánh kim','Metallic','#C9B8B4',[1,.88,.82],{shimmer:60,metal:900},.08,{tv:'Bề mặt như kim loại',te:'Metal-like surface'}),
 G('g_fine','Hạt mịn','Fine Shimmer','#EFE3E6',[1,.97,.95],{shimmer:480,metal:220},.18,{tv:'Lấp lánh li ti',te:'Tiny sparkle'}),
 G('g_large','Hạt lớn','Chunky Glitter','#E6E0F0',[1,.98,1],{shimmer:760,metal:40},1,{tv:'Mảnh nhũ to, nổi bật',te:'Big bold flakes'})];
-export const INGREDIENTS=[...BASES,...HELPERS,...PIGMENTS,...GLITTERS];
+/** Effects tray: pick a kind, then its colour. Silver is the plain id, other colours are `kind_colour`. */
+export const FX=[['g_fine',['Nhũ mịn','Fine glitter']],['g_large',['Nhũ lớn','Chunky glitter']],['g_pearl',['Ánh ngọc trai','Pearl']],['g_metal',['Ánh kim','Metallic']],['g_multi',['Đa sắc','Holographic']]];
+export const FXCOL=[['',['Bạc','Silver'],'#E4E4EC'],['gold',['Vàng','Gold'],'#E3C070',[1,.78,.36]],['pink',['Hồng','Pink'],'#F0A9C2',[1,.55,.74]],['blue',['Xanh','Blue'],'#9DB9EC',[.42,.68,1]],['purple',['Tím','Purple'],'#BFA0E6',[.76,.5,1]],['copper',['Đồng','Copper'],'#D99B7C',[1,.6,.42]]];
+const TINTED=FX.slice(0,4).flatMap(([id,n])=>{const b=GLITTERS.find(g=>g.id===id);return FXCOL.slice(1).map(([c,cn,hex,rgb])=>({...b,id:id+'_'+c,vi:n[0]+' '+cn[0].toLowerCase(),en:cn[1]+' '+n[1].toLowerCase(),hex,rgb}));});
+/** Everything the effects tray can give. */
+export const EFFECTS=[...FX.map(([id])=>GLITTERS.find(g=>g.id===id)),...TINTED];
+export const INGREDIENTS=[...BASES,...HELPERS,...PIGMENTS,...GLITTERS,...TINTED];
 export const ING=Object.fromEntries(INGREDIENTS.map(i=>[i.id,i]));
 /** Continuous pair interactions: effect × 4·a·b (peaks when two bases are equal). */
 export const PAIRS=[
-['matte','oil',{gloss:-8,soft:-6}],['matte','gloss',{gloss:-6,blur:5}],['velvet','mousse',{blur:8,soft:6}],['gloss','jelly',{gloss:7,visc:4}],['gloss','oil',{gloss:5,spread:5}],
+// the six everyday bases: what makes velvet, satin, mousse… appear on their own
+['matte','creamy',{blur:34,soft:12,visc:-4,gloss:-5}],['creamy','gloss',{gloss:-7,blur:-6,spread:6}],['matte','gloss',{gloss:-6,blur:14}],['matte','milky',{blur:26,visc:6,foam:.45}],['creamy','milky',{soft:12,blur:14,foam:.3}],['matte','jelly',{visc:18,blur:16,gloss:-8}],['matte','water',{stain:16,blur:10}],['creamy','water',{stain:8,spread:8}],['creamy','jelly',{visc:8,soft:8}],['gloss','water',{gloss:12,visc:-4,spread:12}],['gloss','milky',{gloss:4}],['jelly','water',{stain:10,visc:8}],['milky','water',{stain:6,milk:6}],
+['matte','oil',{gloss:-8,soft:-6}],['velvet','mousse',{blur:8,soft:6}],['gloss','jelly',{gloss:7,visc:4}],['gloss','oil',{gloss:5,spread:5}],
 ['milky','jelly',{milk:5,soft:4}],['water','gel',{stain:6}],['water','oil',{stain:-14,visc:6}],['butter','balm',{soft:6,spread:4}],['mud','water',{visc:-10,stain:8}],['creamy','mousse',{soft:6,blur:4}],['satin','velvet',{blur:5}]];
+/** One tap is always 1 g. A gram of colour is ready-diluted in its pot, so it holds much less pure pigment than a gram of base holds base.
+ *  This is what 1 g of each kind weighs in the mixing model. */
+export const GRAM={base:.6,pigment:.04,glitter:.06};
+export const gramOf=id=>GRAM[ING[id].kind]||GRAM.base;

@@ -1,7 +1,8 @@
 // Procedural orders. A valid hidden recipe comes first, so every exact target is reachable.
 // Only what the customer actually asks for is stored as a requirement, and only that is scored.
 import{CLIENTS}from'../data/clients.js';
-import{BASES,PIGMENTS,GLITTERS,ING}from'../data/ingredients.js';
+import{CORE,PIGMENTS,EFFECTS,ING,gramOf}from'../data/ingredients.js';
+import{texture}from'./textures.js';
 import{FORM}from'../data/products.js';
 import{NAMES,THINGS,THEMES,FEEL,OCC,VOICES}from'../data/words.js';
 import{analyse,validate,add,newFormula,total,pour,pigFrac,fracs}from'./formula.js';
@@ -9,8 +10,11 @@ import{rng,hexToLab,deltaE,clamp,linToHex}from'./color.js';
 for(const l of[NAMES,THINGS])for(const n of l)n.lab=hexToLab(n.hex);
 for(const t of THEMES)t.labs=t.hex.map(hexToLab);
 export const STYLES={full:['Tô kín môi','Full lips'],gradient:['Lòng môi đậm','Gradient lips'],ombre:['Ombre Hàn Quốc','Korean ombré'],blurred:['Viền mờ','Blurred lips'],overlined:['Tô lấn viền','Overlined lips'],glossy:['Bóng giữa môi','Glossy center']};
-export const TYPES={hex:['Mã màu chính xác','Exact colour'],visual:['Mẫu màu','Colour sample'],words:['Tả bằng lời','Described'],texture:['Chỉ cần chất son','Texture only'],color:['Chỉ cần màu','Colour only'],full:['Yêu cầu đầy đủ','Full spec'],inspired:['Lấy cảm hứng','Inspired by'],custom:['Trộn son mang đến','Mix my lipsticks'],recreate:['Tái tạo son cũ','Recreate'],applied:['Đúng màu trên môi','Colour on lips'],creative:['Tự do sáng tạo','Creative freedom'],cond:['Có điều kiện','With conditions']};
-const WEIGHT={hex:10,visual:10,words:9,texture:8,color:8,full:9,inspired:10,custom:8,recreate:8,applied:9,creative:6,cond:9};
+export const TYPES={hex:['Mã màu chính xác','Exact colour'],visual:['Mẫu màu','Colour sample'],words:['Tả bằng lời','Described'],texture:['Chỉ cần chất son','Texture only'],both:['Màu và chất son','Colour and texture'],photo:['Giống trong ảnh','Like the picture'],color:['Chỉ cần màu','Colour only'],full:['Yêu cầu đầy đủ','Full spec'],inspired:['Lấy cảm hứng','Inspired by'],custom:['Trộn son mang đến','Mix my lipsticks'],recreate:['Tái tạo son cũ','Recreate'],applied:['Đúng màu trên môi','Colour on lips'],creative:['Tự do sáng tạo','Creative freedom'],cond:['Có điều kiện','With conditions']};
+/** How often each kind of request comes in, in percent. Most clients want one or two things. */
+export const CLASS={color:30,texture:15,both:35,cond:15,hard:5};
+const SHOW=[['hex',3],['visual',3],['words',2.5],['inspired',2.5],['photo',2]],HARD=[['full',3],['recreate',2],['applied',2],['custom',2]];
+const CLASS_OF={hex:'color',visual:'color',words:'color',inspired:'color',photo:'color',creative:'color',color:'color',texture:'texture',both:'both',cond:'cond',full:'hard',recreate:'hard',applied:'hard',custom:'hard'};
 // colour families: weight, main pigments, modifiers. First eight = lipstick territory (76%).
 export const FAM={
 nude:[11,['beige','nude','peach'],['pink','brown','white','dusty','rose','ochre']],pink:[14,['pink','rose','dusty','neon'],['white','peach','magenta','red','brown','violet']],
@@ -23,8 +27,8 @@ export const LIPFAMS=['nude','pink','coral','orange','red','berry','brown','mauv
 const wpick=(r,ent)=>{let s=0;for(const e of ent)s+=e[1];let x=r()*s;for(const e of ent)if((x-=e[1])<=0)return e[0];return ent.at(-1)[0];};
 const pick=(r,a)=>a[Math.floor(r()*a.length)];
 const R2=v=>Math.round(v*100)/100;
-export function randomTexture(r,form,k){k=k||wpick(r,[[1,34],[2,40],[3,20],[4,6]]);
-  const av=BASES.filter(b=>FORM[form].bases[b.id]!=='no').map(b=>[b.id,FORM[form].bases[b.id]==='ok'?3:1]),parts={};let left=10;
+export function randomTexture(r,form,k){k=k||wpick(r,[[1,38],[2,47],[3,15]]);
+  const av=CORE.map(b=>[b,FORM[form].bases[b]==='ok'?3:1]),parts={};let left=10;
   for(let i=0;i<k;i++){let id;do id=wpick(r,av);while(parts[id]);const v=i===k-1?left:Math.max(.5,Math.round(left*(.3+r()*.45)*2)/2);if(v<=0)break;parts[id]=v;left=R2(left-v);}
   return parts;}
 export function randomPigments(r,fam){const[,main,mod]=FAM[fam],o={},load=Math.exp(Math.log(.22)+r()*(Math.log(1.7)-Math.log(.22)));
@@ -46,73 +50,76 @@ notmatte:{vi:'đừng quá lì',en:'not too matte',ok:(f,a)=>a.props.gloss>=26},
 nowhite:{vi:'không dùng pigment trắng',en:'no white pigment',ok:f=>!(f.parts.white>1e-6)},noblack:{vi:'không dùng pigment đen',en:'no black pigment',ok:f=>!(f.parts.black>1e-6)},
 cover:{vi:'phải che được môi thâm',en:'must cover dark lips',ok:(f,a)=>a.props.coverage>=62},sheer:{vi:'vẫn thấy môi thật bên dưới',en:'my own lips must show through',ok:(f,a)=>a.props.coverage<=58},
 nothick:{vi:'đừng đặc quá',en:'not too thick',ok:(f,a)=>a.props.visc<=64},few:{vi:'tối đa 3 loại pigment',en:'at most 3 pigments',ok:f=>PIGMENTS.filter(p=>f.parts[p.id]>1e-6).length<=3},last:{vi:'phải lưu màu',en:'must stain',ok:(f,a)=>a.props.stain>=42},nooil:{vi:'không dùng nền dầu',en:'no oil base',ok:f=>!(f.parts.oil>1e-6)}};
-export const TEXKEYS=['gloss','coverage','visc','blur','stain'];
+export const TEXKEYS=['gloss','coverage','visc'];
 const feel=(r,k,v)=>{const b=FEEL[k].find(x=>v<x[0]),i=Math.floor(r()*b[1].length);return[b[1][i],b[2][Math.min(i,b[2].length-1)]];};
 /** A visitor picked at random, skipping the people who came by lately. */
 export function makeClient(r,avoid=[]){return JSON.parse(JSON.stringify(pick(r,CLIENTS.filter(c=>!avoid.includes(c.id)))));}
-function recipe(r,form,fam,opts={}){for(let n=0;n<60;n++){const f=newFormula(form,randomTexture(r,form,opts.k));if(!opts.nocolor){const p=randomPigments(r,fam);for(const k in p)add(f,k,p[k]);}
-    if(opts.glit){add(f,pick(r,GLITTERS).id,R2(.15+r()*.7));if(r()<.35)add(f,pick(r,GLITTERS).id,R2(.15+r()*.5));}
-    if(!validate(f).ok)continue;if(!opts.nocolor&&analyse(f).props.coverage<8)continue;return f;}return null;}
+/** The nearest recipe that can be made with whole grams, so every request can be met exactly by tapping. */
+export function wholeGrams(f){const ref=analyse(f),ids=Object.keys(f.parts).filter(k=>f.parts[k]>0),bt=ids.reduce((s,k)=>s+(ING[k].kind==='base'?f.parts[k]:0),0);let best=null,bs=1e9;
+  for(let n=2;n<=9;n++){const g={};for(const k of ids)g[k]=Math.max(1,Math.round(f.parts[k]/bt*n*gramOf(ids.find(i=>ING[i].kind==='base'))/gramOf(k)));const q=fromGrams(g,f.form),a=analyse(q),s=deltaE(a.bulkLab,ref.bulkLab)+Math.abs(a.props.gloss-ref.props.gloss)*.15+Object.values(g).reduce((x,y)=>x+y,0)*.45;if(s<bs){bs=s;best=q;}}return best;}
+export function fromGrams(g,form){const f=newFormula(form);for(const k in g)add(f,k,g[k]*gramOf(k));return f;}
+function recipe(r,form,fam,opts={}){for(let n=0;n<60;n++){let f=newFormula(form,randomTexture(r,form,opts.k));if(!opts.nocolor){const p=randomPigments(r,fam);for(const k in p)add(f,k,p[k]);}
+    if(opts.glit){add(f,pick(r,EFFECTS).id,R2(.2+r()*.5));}
+    f=wholeGrams(f);if(!validate(f).ok)continue;if(!opts.nocolor&&analyse(f).props.coverage<8)continue;return f;}return null;}
 function voice(r,v,occ,cl,tx,xs,L,e){const g=k=>pick(r,v[k+(e?'e':'')]),out=[];const cap=s=>s[0].toUpperCase()+s.slice(1);
   if(cl)out.push(g('c').replace('{C}',cap(cl)).replace('{c}',cl));if(tx)out.push(g('t').replace('{t}',tx));return out;}
 export function makeOrder(seed,hist=[],opts={}){
-  const r=rng(seed),recent=hist.slice(-30);let best=null;
+  const r=rng(seed),recent=hist.slice(-30),cls=opts.type?CLASS_OF[opts.type]:wpick(r,Object.entries(CLASS));let best=null;
   for(let tries=0;tries<80;tries++){
-    const cnt=(k,v,n)=>recent.slice(-n).filter(h=>h[k]===v).length;
-    const type=opts.type||wpick(r,Object.entries(WEIGHT).map(([k,w])=>[k,w*Math.pow(.25,cnt('type',k,6))]));
+    const cnt=(k,v,n)=>recent.slice(-n).filter(h=>h[k]===v).length,shy=l=>wpick(r,l.map(([k,w])=>[k,w*Math.pow(.4,cnt('type',k,5)+cnt('show',k,3))]));
+    const type=opts.type||(cls==='color'?shy([...SHOW,['creative',1]]):cls==='hard'?shy(HARD):cls);
     const fam=wpick(r,Object.entries(FAM).map(([k,v])=>[k,v[0]*(LIPFAMS.includes(k)?1:.62)*Math.pow(LIPFAMS.includes(k)?.66:.4,cnt('fam',k,LIPFAMS.includes(k)?6:12))]));
     const form=wpick(r,[['solid',34],['liquid',44],['pot',22]].map(([k,w])=>[k,w*Math.pow(.6,cnt('form',k,3))]));
-    const glit=(type==='full'&&r()<.4)||(type==='texture'&&r()<.2)||(r()<.07&&!['custom','words'].includes(type));
-    let f=recipe(r,form,fam,{glit:glit&&type!=='creative'}),given=null;if(!f)continue;
-    if(type==='custom'){const n=2+Math.floor(r()*4),all=[];for(let i=0;i<n;i++){const q=recipe(r,form,i?wpick(r,Object.entries(FAM).slice(0,10).map(([k,v])=>[k,v[0]])):fam);if(q)all.push(q);}
-      if(all.length<2)continue;const use=2+(all.length>2&&r()<.4?1:0);f=newFormula(form);for(let i=0;i<use;i++)pour(f,all[i],1+Math.floor(r()*6));if(!validate(f).ok)continue;
+    // one extra wish for "special" clients: a rule, a sparkle, a product form or a way of wearing it
+    const extra=type==='cond'?wpick(r,[['rule',5],['effect',2.5],['form',2],['style',2]]):type==='full'&&r()<.4?'effect':null,glit=extra==='effect';
+    let f=recipe(r,form,fam,{glit}),given=null;if(!f)continue;
+    if(type==='custom'){const n=2+Math.floor(r()*3),all=[];for(let i=0;i<n;i++){const q=recipe(r,form,i?wpick(r,Object.entries(FAM).slice(0,10).map(([k,v])=>[k,v[0]])):fam);if(q)all.push(q);}
+      if(all.length<2)continue;const use=2+(all.length>2&&r()<.3?1:0);f=newFormula(form);for(let i=0;i<use;i++)pour(f,all[i],1+Math.floor(r()*4));if(!validate(f).ok)continue;
       given=all.map((q,i)=>({id:'given'+i,given:true,name:'#'+(i+1),f:q})).sort(()=>r()-.5);given.forEach((g,i)=>g.name='#'+(i+1));}
     const a=analyse(f),lab=a.bulkLab,p=a.props,texk=a.share.slice(0,2).map(x=>x[0]).sort().join('+');
-    if(recent.slice(-6).some(h=>deltaE(h.lab,lab)<9)||recent.some(h=>h.texk===texk&&deltaE(h.lab,lab)<14)||cnt('texk',texk,8)>0&&tries<50)continue;
-    const o={id:'O'+seed.toString(36),seed,type,fam,form:null,recipe:f,conds:[],style:'full'};
-    const hasC=!['texture','creative'].includes(type),hasT=['texture','full','custom','recreate'].includes(type)||(['hex','visual','words','inspired','applied','cond'].includes(type)&&r()<.55);
-    let cv,ce;const d=describe(lab);
-    if(type==='inspired'){const[dd,t]=nameOf(lab,THINGS);if(dd>8.5)continue;o.color={hex:t.hex,lab:t.lab,free:10,show:'thing',name:[t.vi,t.en]};cv='màu lấy cảm hứng từ '+t.vi;ce='a shade inspired by '+t.en;}
-    else if(type==='creative'){const T=THEMES.filter(t=>t.labs.some(l=>deltaE(l,lab)<13)&&Object.entries(t.r).every(([k,[x,y]])=>p[k]>=x&&p[k]<=y)&&!recent.slice(-10).some(h=>h.theme===t.en));if(!T.length)continue;const t=pick(r,T);
-      o.theme=t.en;o.color={labs:t.labs,hexes:t.hex,free:14,show:'theme',name:[t.vi,t.en]};if(Object.keys(t.r).length)o.tex={range:t.r,keys:Object.keys(t.r)};cv='gì đó hợp với chủ đề "'+t.vi+'"';ce='something that fits "'+t.en+'"';}
-    else if(hasC){if(type==='words'&&nameOf(lab)[0]>14)continue;
-      o.color={hex:a.bulkHex,lab,free:type==='words'?6.5:0,show:type==='words'?'words':type==='hex'?'hex':type==='full'&&r()<.6?'hex':'swatch',name:[d.name.vi,d.name.en]};
-      if(type==='hex'){cv='chính xác màu '+a.bulkHex;ce='exactly '+a.bulkHex;}
-      else if(type==='words'){cv=d.vi;ce=d.en;}
-      else if(type==='recreate'){cv='y hệt cây son cũ này, '+d.vi;ce='the same as this old one, '+d.en;}
+    if(recent.slice(-6).some(h=>deltaE(h.lab,lab)<9)||recent.some(h=>h.texk===texk&&deltaE(h.lab,lab)<14)||cnt('texk',texk,5)>0&&tries<50)continue;
+    const o={id:'O'+seed.toString(36),seed,type,cls,fam,form:null,recipe:f,conds:[],style:'full'};
+    const hasC=cls!=='texture',hasT=cls==='texture'||cls==='both'||['full','recreate'].includes(type)||type==='cond'&&r()<.3;
+    // ---- colour: always shown in one clear way ----
+    let cv,ce;const d=describe(lab),show=cls==='color'&&type!=='color'?type:type==='both'||type==='cond'?shy(SHOW):type==='full'?'hex':'visual';
+    if(hasC&&show==='inspired'){const[dd,t]=nameOf(lab,THINGS);if(dd>8.5)continue;o.color={hex:t.hex,lab:t.lab,free:10,show:'thing',name:[t.vi,t.en]};cv='màu giống '+t.vi;ce='the colour of '+t.en;}
+    else if(show==='creative'){const T=THEMES.filter(t=>t.labs.some(l=>deltaE(l,lab)<13)&&!recent.slice(-10).some(h=>h.theme===t.en));if(!T.length)continue;const t=pick(r,T);
+      o.theme=t.en;o.color={labs:t.labs,hexes:t.hex,free:14,show:'theme',name:[t.vi,t.en]};cv='gì đó hợp với chủ đề "'+t.vi+'"';ce='something that fits "'+t.en+'"';}
+    else if(hasC){if(show==='words'&&nameOf(lab)[0]>14)continue;
+      o.color={hex:a.bulkHex,lab,free:show==='words'?6.5:0,show:show==='words'?'words':show==='hex'?'hex':show==='photo'?'photo':'swatch',name:[d.name.vi,d.name.en]};
+      if(show==='hex'){cv='màu '+a.bulkHex;ce='colour '+a.bulkHex;}
+      else if(show==='words'){cv=d.vi;ce=d.en;}
+      else if(show==='photo'){o.model=pick(r,CLIENTS).id;cv='màu son giống trong ảnh này';ce='the lip colour in this picture';}
+      else if(type==='recreate'){cv='y hệt cây son cũ này';ce='the same as this old one';}
       else if(type==='applied'){o.applied=true;cv='màu tô lên môi giống đúng mẫu này, còn trong lọ thế nào cũng được';ce='a shade that matches this sample once it is on my lips';}
       else if(type==='custom'){cv=`một màu mới trộn từ ${given.length} cây mình mang theo, giống mẫu này`;ce=`a new shade mixed from my ${given.length} lipsticks, like this sample`;}
-      else{cv=r()<.5?'đúng màu trong mẫu này':d.vi+' như mẫu này';ce=r()<.5?'this exact sample':d.en+', like this sample';}}
+      else{cv=d.vi+' như mẫu này';ce=d.en+', like this sample';}}
+    // ---- texture: a feeling or a name; exact shares only for the rare hard order ----
     let tv,te;
-    if(hasT&&!o.tex){const sh=a.share,mode=wpick(r,[['ratio',type==='texture'||type==='full'?4:1.5],['between',sh.length>1&&sh[1][1]>.25?3:0],['feel',5]]);
-      if(mode==='ratio'&&!glit&&sh.length<5){let ps=sh.map(x=>Math.round(x[1]*100));ps[0]+=100-ps.reduce((x,y)=>x+y,0);tv=sh.length>1?sh.map((x,i)=>ps[i]+'% '+ING[x[0]].vi).join(', '):'thuần '+ING[sh[0][0]].vi;te=sh.length>1?sh.map((x,i)=>ps[i]+'% '+ING[x[0]].en).join(', '):'pure '+ING[sh[0][0]].en;o.tex={keys:[...TEXKEYS],free:5,ratio:sh};}
-      else if(mode==='between'){tv=`nằm giữa ${ING[sh[0][0]].vi.toLowerCase()} và ${ING[sh[1][0]].vi.toLowerCase()}`;te=`somewhere between ${ING[sh[0][0]].en.toLowerCase()} and ${ING[sh[1][0]].en.toLowerCase()}`;o.tex={keys:['gloss','visc','blur'],free:9};}
-      else if(p.gloss>45&&p.gloss<82&&p.stain>52&&r()<.7){tv='lúc mới đánh thì bóng, sau đó để lại một lớp màu lưu trên môi';te='shiny at first, then leaving a lasting stain';o.tex={keys:['gloss','stain'],free:12};}
-      else{const ks=['gloss',...[...(type==='texture'?[]:['coverage']),'visc','blur','stain'].sort(()=>r()-.5).slice(0,1+Math.floor(r()*2))],w=ks.map(k=>feel(r,k,p[k]));tv=w.map(x=>x[0]).join(', ');te=w.map(x=>x[1]).join(', ');o.tex={keys:ks,free:12};}
-      if(type==='full')o.tex.keys=[...new Set([...o.tex.keys,'gloss','coverage'])];
-      o.tex.props=Object.fromEntries(o.tex.keys.map(k=>[k,Math.round(p[k]*10)/10]));}
-    // pigment load and base both shape coverage, so a texture-only client never pins coverage exactly
-    if(type==='texture'&&o.tex.props){o.tex.keys=o.tex.keys.filter(k=>k!=='coverage');delete o.tex.props.coverage;}
-    if(glit&&(p.shimmer>16||p.metal>18)&&(o.tex||type==='color')){const gs=GLITTERS.filter(g=>f.parts[g.id]);o.effect={shimmer:Math.round(p.shimmer),metal:Math.round(p.metal),rgb:a.glitter,free:14,name:[gs.map(g=>g.vi.toLowerCase()).join(', '),gs.map(g=>g.en.toLowerCase()).join(', ')]};}
-    if(type==='cond'||r()<.12){const ok=Object.keys(CONDS).filter(k=>CONDS[k].ok(f,a)&&!(k==='noglit'&&o.effect)&&!(o.applied&&['noorange'].includes(k))&&!(type==='creative'));ok.sort(()=>r()-.5);
-      let c=ok.slice(0,type==='cond'?1+Math.floor(r()*2.6):1);if(c.includes('cover')&&c.includes('sheer'))c=c.slice(0,1);o.conds=c;if(type==='cond'&&!c.length)continue;}
-    if(['solid','liquid','pot'].includes(form)&&(type==='full'||type==='custom'||type==='recreate'||r()<.35))o.form=form;
-    if(!['texture'].includes(type)&&!o.applied&&r()<.13)o.style=pick(r,['gradient','blurred','ombre','glossy']);
+    if(hasT){const tx=texture(f),mode=type==='full'?'ratio':type==='recreate'?'same':wpick(r,[['name',3],['feel',5]]);let keys,free=13;
+      if(mode==='ratio'){const sh=a.share,ps=sh.map(x=>Math.round(x[1]*100));ps[0]+=100-ps.reduce((x,y)=>x+y,0);tv=sh.length>1?sh.map((x,i)=>ps[i]+'% '+ING[x[0]].vi).join(', '):'thuần '+ING[sh[0][0]].vi;te=sh.length>1?sh.map((x,i)=>ps[i]+'% '+ING[x[0]].en).join(', '):'pure '+ING[sh[0][0]].en;keys=[...TEXKEYS];free=8;o.ratio=1;}
+      else if(mode==='same'){keys=[...TEXKEYS];free=9;tv='giống cây cũ';te='like the old one';}
+      else if(mode==='name'){const n=tx.near;tv='kiểu '+n.vi.toLowerCase();te=n.en.toLowerCase()+' style';keys=['gloss','visc'];o.texname=n.id;}
+      else{keys=['gloss'];if(r()<.55)keys.push(cls==='texture'||r()<.5?'visc':'coverage');const w=keys.map(k=>feel(r,k,p[k]));tv=w.map(x=>x[0]).join(', ');te=w.map(x=>x[1]).join(', ');}
+      o.tex={keys,free,props:Object.fromEntries(keys.map(k=>[k,Math.round(p[k]*10)/10])),...(mode==='ratio'?{ratio:a.share}:{})};}
+    if(glit){if(p.shimmer<16&&p.metal<18)continue;const gs=EFFECTS.filter(g=>f.parts[g.id]);o.effect={shimmer:Math.round(p.shimmer),metal:Math.round(p.metal),rgb:a.glitter,free:16,name:[gs.map(g=>g.vi.toLowerCase()).join(', '),gs.map(g=>g.en.toLowerCase()).join(', ')]};}
+    if(extra==='rule'){const ok=Object.keys(CONDS).filter(k=>!['nooil','last'].includes(k)&&CONDS[k].ok(f,a));if(!ok.length)continue;ok.sort(()=>r()-.5);let c=ok.slice(0,r()<.3?2:1);if(c.includes('cover')&&c.includes('sheer'))c=c.slice(0,1);o.conds=c;}
+    if(extra==='form'||type==='full')o.form=form;if(extra==='style')o.style=pick(r,['gradient','blurred','ombre','glossy']);
     if(given)o.given=given;
     // ---- words ----
     const vs=VOICES.filter(v=>!recent.slice(-3).some(h=>h.voice===v.id)),v=pick(r,vs),pi=(k,list)=>{const used=recent.slice(-14).map(h=>h[k]),q=list.map((_,i)=>i).filter(i=>!used.includes(i));return pick(r,q.length?q:list.map((_,i)=>i));};
-    const oi=pi('occ',OCC),op=Math.floor(r()*v.vi.length),en=Math.floor(r()*v.end.length),useOcc=r()<.62;
-    const say=(e)=>{const cl=e?ce:cv,tx=e?te:tv,b=voice(r,v,null,cl,tx,null,null,e),s=[];
-      s.push((e?v.en:v.vi)[op]);if(useOcc)s.push(OCC[oi][e?1:0]);
-      if(type==='texture')b.push(e?'Any colour you like.':'Màu thì tùy bạn.');if(type==='color')b.push(e?'Any texture is fine.':'Chất son thì sao cũng được.');
-      if(o.effect)b.push(e?`With ${o.effect.name[1]} sparkle.`:`Thêm nhũ: ${o.effect.name[0]}.`);
+    const oi=pi('occ',OCC),op=Math.floor(r()*v.vi.length),en=Math.floor(r()*v.end.length),useOcc=r()<.3,bye=r()<.4;
+    const say=(e)=>{const cl=e?ce:cv,tx=e?te:tv,b=voice(r,v,null,cl,tx,null,null,e).map(z=>cl?z:z.replace(/^(Và|Mà|And) (.)/,(m,w,c)=>c.toUpperCase())),s=[];
+      s.push(useOcc?OCC[oi][e?1:0]:(e?v.en:v.vi)[op]);
+      if(cls==='texture')b.push(e?'Any colour you like.':'Màu gì cũng được.');if(cls==='color'&&r()<.6)b.push(e?'Any texture is fine.':'Chất gì cũng được.');
+      if(o.effect)b.push(e?`With ${o.effect.name[1]}.`:`Thêm ${o.effect.name[0]} nữa nha.`);
       if(o.form)b.push(e?`As a ${FORM[o.form].en.toLowerCase()}.`:`Làm dạng ${FORM[o.form].vi.toLowerCase()} nhé.`);
       if(o.conds.length)b.push((e?'One thing: ':'Nhớ là ')+o.conds.map(c=>CONDS[c][e?'en':'vi']).join(', ')+'.');
       if(o.style!=='full')b.push(e?`Apply it as ${STYLES[o.style][1].toLowerCase()}.`:`Tô kiểu ${STYLES[o.style][0].toLowerCase()} giúp mình.`);
-      s.push(...b);const z=(e?v.ene:v.end)[en];if(z)s.push(z);return s.join(' ');};
-    o.voice=v.id;o.say={vi:say(0),en:say(1)};o.client=makeClient(r,recent.slice(-10).map(h=>h.base));
-    o.level=clamp(Math.round((o.color?.free===0?1.4:.6)+(o.tex?(o.tex.free<=5?1.2:.7):0)+Object.keys(f.parts).length*.28+o.conds.length*.4+(o.applied?1:0)+(o.effect?.5:0)),1,5);
-    o.hist={lab,fam,form,texk,type,voice:v.id,occ:useOcc?oi:-1,theme:o.theme,base:o.client.base,name:o.client.name};
+      s.push(...b);const z=(e?v.ene:v.end)[en];if(z&&bye)s.push(z);return s.join(' ');};
+    o.voice=v.id;o.say={vi:say(0),en:say(1)};o.client=makeClient(r,[...recent.slice(-10).map(h=>h.base),o.model]);
+    o.level={color:1,texture:1,both:2,cond:3,hard:4}[cls]+(show==='hex'&&cls!=='hard'||type==='applied'||type==='full'?1:0);
+    o.hist={lab,fam,form,texk,type,show,voice:v.id,occ:useOcc?oi:-1,theme:o.theme,base:o.client.base,name:o.client.name};
     best=o;break;}
   return best||makeOrder((seed*48271+11)%2147483647,hist.slice(-6),opts);}
 export const freshSeed=()=>{const a=new Uint32Array(1);globalThis.crypto.getRandomValues(a);return a[0]%2147483646+1;};
