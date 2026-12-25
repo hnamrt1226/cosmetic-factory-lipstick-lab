@@ -1,7 +1,7 @@
 // Procedural orders. A valid hidden recipe comes first, so every exact target is reachable.
 // Only what the customer actually asks for is stored as a requirement, and only that is scored.
 import{CLIENTS}from'../data/clients.js';
-import{CORE,PURE,PIGMENTS,EFFECTS,ING,GRAM,gramOf,gramsIn}from'../data/ingredients.js';
+import{CORE,PURE,PIGMENTS,EFFECTS,ING,gramOf,doseOf,gramsIn}from'../data/ingredients.js';
 import{texture}from'./textures.js';
 import{FORM}from'../data/products.js';
 import{NAMES,THINGS,THEMES,FEEL,OCC,VOICES}from'../data/words.js';
@@ -52,13 +52,13 @@ export const TEXKEYS=['gloss','coverage','visc'];
 const feel=(r,k,v)=>{const b=FEEL[k].find(x=>v<x[0]),i=Math.floor(r()*b[1].length);return[b[1][i],b[2][Math.min(i,b[2].length-1)]];};
 /** A visitor picked at random, skipping the people who came by lately. */
 export function makeClient(r,avoid=[]){return JSON.parse(JSON.stringify(pick(r,CLIENTS.filter(c=>!avoid.includes(c.id)))));}
-/** Plays back a list of bench moves: ['add', id] puts 1 g down, ['half'] keeps one half, ['mix', steps] pours in a second heap. Returns parts. */
-export function replay(steps){const p={};for(const[k,x]of steps){if(k==='add')p[x]=(p[x]||0)+gramOf(x);else if(k==='half')for(const i in p)p[i]/=2;else{const q=replay(x);for(const i in q)p[i]=(p[i]||0)+q[i];}}return p;}
+/** Plays back a list of bench moves: ['add', id] puts one tap down (2 g of base or 0.5 g of colour), ['half'] keeps one half, ['mix', steps] pours in a second heap. Returns parts. */
+export function replay(steps){const p={};for(const[k,x]of steps){if(k==='add')p[x]=(p[x]||0)+gramOf(x)*doseOf(x);else if(k==='half')for(const i in p)p[i]/=2;else{const q=replay(x);for(const i in q)p[i]=(p[i]||0)+q[i];}}return p;}
 export const taps=steps=>steps.reduce((n,[k,x])=>n+(k==='mix'?taps(x):1),0);
 /** One imaginary session at the bench. The customer's colour is whatever comes out, so it can always be made again. */
-function session(r,form,fam,o={}){const lead=Object.entries(FAM[fam][1]).map(([k,w])=>['c_'+k,w]),tone=(n,l=lead)=>{const s=[];for(let i=0;i<n;i++){const id=wpick(r,l);for(let g=1+Math.floor(r()*2.4);g>0;g--)s.push(['add',id]);}return s;},
+function session(r,form,fam,o={}){const lead=Object.entries(FAM[fam][1]).map(([k,w])=>['c_'+k,w]),tone=(n,l=lead)=>{const s=[];for(let i=0;i<n;i++){const id=wpick(r,l);for(let g=1+Math.floor(r()*r()*6);g>0;g--)s.push(['add',id]);}return s;},
     base=n=>{const t=randomTexture(r,form,Math.min(n,wpick(r,[[1,38],[2,47],[3,15]]))),l=Object.entries(t),s=l.map(([k])=>['add',k]);while(s.length<n)s.push(['add',wpick(r,l)]);return s;};
-  const s=[...base(1+Math.floor(r()*4)),...tone(1+Math.floor(r()*2.6))];
+  const s=[...base(1+Math.floor(r()*r()*3)),...tone(1+Math.floor(r()*3.4))];
   if(r()<.4){s.push(['half']);if(r()<.25)s.push(['half']);s.push(...tone(1));if(r()<.35)s.push(...base(1));if(r()<.2)s.push(['half'],...tone(1));}
   if(r()<.1){const m=[...base(1),...tone(1)];if(r()<.5)m.push(['half']);s.push(['mix',m]);}
   if(o.glit){const id=pick(r,EFFECTS).id;for(let i=1+Math.floor(r()*3);i>0;i--)s.push(['add',id]);}

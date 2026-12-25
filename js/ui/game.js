@@ -1,6 +1,6 @@
 // Shared game state, navigation and small rendering helpers.
 import*as store from'../store/save.js';import{EDGE}from'../render/surface.js';import{ING,BASES,gramOf,gramsIn}from'../data/ingredients.js';import{Palette}from'../sim/palette.js';import{lang,L,h,toast}from'./dom.js';import{audio}from'../audio/sfx.js';
-import{makeOrder,freshSeed}from'../core/orders.js';import{analyse,total,mixName,baseShare,validate,formsFor}from'../core/formula.js';import{FORM}from'../data/products.js';import{STARTERS}from'../data/starters.js';import{smear}from'../render/limb.js';import{texture}from'../core/textures.js';import{RULES}from'../core/scoring.js';import{hexToRgb,rgbToHsl,hexToLab}from'../core/color.js';import{CLIENTS,CLIENT}from'../data/clients.js';import{ensure,ready,loadPack}from'../render/photo.js';
+import{makeOrder,freshSeed,replay}from'../core/orders.js';import{analyse,total,mixName,baseShare,validate,formsFor}from'../core/formula.js';import{FORM}from'../data/products.js';import{STARTERS}from'../data/starters.js';import{smear}from'../render/limb.js';import{texture}from'../core/textures.js';import{RULES}from'../core/scoring.js';import{hexToRgb,rgbToHsl,hexToLab}from'../core/color.js';import{CLIENTS,CLIENT}from'../data/clients.js';import{ensure,ready,loadPack}from'../render/photo.js';
 export const G={s:store.fresh(),pal:null,face:null};
 export const save=now=>store.persist(G.s,now);
 export function applySettings(){lang.v=G.s.lang;audio.on=G.s.sound;audio.haptic=G.s.haptic;RULES.expert=G.s.expert;document.documentElement.lang=G.s.lang;Object.assign(EDGE,G.s.edge);}
@@ -17,19 +17,21 @@ export const newPlate=()=>innerHeight>innerWidth*1.050?new Palette(288,384):new 
 export const plate=()=>G.pal||(G.pal=newPlate());
 export function resetPlate(){G.pal=newPlate();G.s.samples=[];G.paper=null;G.actK=null;G.s.current=null;G.face=G.savedFace=null;G.s.draft=null;savePlate();clearTimeout(ft);store.kv.del('face');}
 let pt;export function savePlate(now){clearTimeout(pt);const f=()=>{if(G.pal)store.kv.set('plate',G.pal.serialize());};if(now)f();else pt=setTimeout(f,900);}
-let ft;export function saveFace(S,client){clearTimeout(ft);ft=setTimeout(()=>{const d=S.serialize();store.kv.set('face',d&&{client:client.id,d});},700);}
-export async function boot(){G.s=fixClients(await store.load(ING));applySettings();await loadPack();await Promise.all([ensure(lastClient().id),ensure(CLIENTS[Math.floor(Math.random()*CLIENTS.length)].id)]);try{const p=await store.kv.get('plate');if(p?.m)G.pal=Palette.load(p);}catch{}try{G.savedFace=await store.kv.get('face');}catch{}}
+let ft;export function saveFace(S,client){clearTimeout(ft);ft=setTimeout(()=>{const d=S.serialize();store.kv.set('face',d&&{v:2,client:client.id,d});},700);}
+export async function boot(){G.s=fixClients(await store.load(ING));applySettings();await loadPack();await Promise.all([ensure(lastClient().id),ensure(CLIENTS[Math.floor(Math.random()*CLIENTS.length)].id)]);try{const p=await store.kv.get('plate');if(p?.m)G.pal=Palette.load(p);}catch{}try{G.savedFace=await store.kv.get('face');if(G.savedFace?.v!==2)G.savedFace=null;}catch{}}
 // ---- orders ----
 export function nextOrder(opts={}){const o=makeOrder(freshSeed(),G.s.hist,opts);G.s.hist.push(o.hist);G.s.hist=G.s.hist.slice(-60);return o;}
 export const isOrder=()=>!!G.s.order&&['career','mystery','mix'].includes(G.s.mode);
 export const lastClient=()=>G.s.order?.client||G.s.client||(G.s.client=CLIENTS[0]);
 export function setClient(c){G.s.client=c;G.face=G.savedFace=null;clearTimeout(ft);}
 /** Saves from before the portraits: the old drawn visitors become one of the new clients. */
-export function fixClients(s){const f=c=>c&&(CLIENT[c.id]||CLIENTS[[...String(c.id)].reduce((a,k)=>(a*31+k.charCodeAt(0))>>>0,7)%CLIENTS.length]);if(s.order)s.order.client=f(s.order.client);s.client=f(s.client)||null;return s;}
+export function fixClients(s){const f=c=>c&&(CLIENT[c.id]||CLIENTS[[...String(c.id)].reduce((a,k)=>(a*31+k.charCodeAt(0))>>>0,7)%CLIENTS.length]);if(s.order)s.order.client=f(s.order.client);s.client=f(s.client)||null;
+  // an order taken when a tap weighed something else: its recipe still holds, its list of taps does not
+  const o=s.order;if(o?.steps){const p=replay(o.steps),q=o.recipe.parts;if([...new Set([...Object.keys(p),...Object.keys(q)])].some(k=>Math.abs((p[k]||0)-(q[k]||0))>1e-6))delete o.steps;}return s;}
 // ---- wording ----
 export const pct=v=>(Math.round(v*1000)/10).toString().replace('.',lang.v==='vi'?',':'.')+'%';
 export const texName=f=>{const t=texture(f);return t?L(t.vi,t.en):L('Chưa có chất son','No base yet');};
-/** Weight as the player counts it: taps of 1 g. */
+/** Weight as the player counts it, in grams. */
 export const grams=(id,m)=>showG(m/gramOf(id));
 /** Grams for reading. Halving gives clean eighths, so a hair of plate residue is not shown as 1.49. */
 export const showG=g=>{const e=Math.round(g*8)/8,v=Math.abs(e-g)<.035?e:g;return String(Math.round(v*100)/100).replace('.',L(',','.'))+' g';};

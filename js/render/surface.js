@@ -11,9 +11,10 @@ bullet:{r:10,hard:.62,flow:1,streak:.45,flat:.72},brush:{r:6.5,hard:.62,flow:.75
 blend:{r:14,smudge:.8,blur:.5},swab:{r:5.5,erase:.42},pad:{r:17,erase:.8},liner:{r:2.5,hard:.8,flow:.85,streak:.2}};
 const hash=(x,y)=>{let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296;};
 export function vnoise(x,y){const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,a=f*f*(3-2*f),b=g*g*(3-2*g);return lerp(lerp(hash(i,j),hash(i+1,j),a),lerp(hash(i,j+1),hash(i+1,j+1),a),b);}
-/** How the rim of the lips looks, shared by every mouth on screen: style, and a softness of 0–1 (.5 = as designed). */
+/** How the rim of the lips looks: full cover up to the outline, then a short fade outward (in photo pixels). Only Gradient fades inward.
+    It is shared by every mouth on screen: style, and a softness of 0–1 (.5 = as designed). */
 export const EDGE={style:'natural',soft:.5};
-export const EDGES={defined:['Rõ','Defined',.6],natural:['Tự nhiên','Natural',1.22],soft:['Tán mờ','Soft blur',2.1],gradient:['Loang','Gradient',0]};
+export const EDGES={defined:['Rõ','Defined',.35],natural:['Tự nhiên','Natural',1],soft:['Tán mờ','Soft blur',1.7],gradient:['Loang','Gradient',0]};
 const RIM={matte:.065,creamy:.08,gloss:.065,jelly:.095,water:.14,milky:.085};
 /** Width of the soft rim as a share of the height of the mouth. Blends by ratio; blurring textures (velvet, mousse) spread more. */
 export const featherOf=f=>{let s=0,t=0;for(const[k,w]of baseShare(f)){s+=(RIM[k]??.08)*w;t+=w;}return(t?s/t:.08)+.0022*Math.max(0,analyse(f).props.blur-45);};
@@ -24,7 +25,7 @@ export class Surface{
   /** geo: {W,H,scale,x0,y0, alb,light(3), spec,nx,ny,wr,mask,block,alpha,U,V,part,E, lips:bool} */
   constructor(geo){Object.assign(this,geo);const n=this.n=this.W*this.H;this.f=Array.from({length:CH},()=>new Float32Array(n));this.img=typeof ImageData!=='undefined'?new ImageData(this.W,this.H):{data:new Uint8ClampedArray(n*4)};
     if(typeof document!=='undefined'){this.cv=document.createElement('canvas');this.cv.width=this.W;this.cv.height=this.H;this.cx=this.cv.getContext('2d');}
-    this.dirty=[0,0,this.W-1,this.H-1];this.undoS=[];this.redoS=[];this.assist=true;this.guide=null; // clip: hard limit from a lip mask; guide: optional thickness map while painting
+    this.dirty=[0,0,this.W-1,this.H-1];this.undoS=[];this.redoS=[];this.assist=true;this.guide=null; // clip: transparent layer over a photo, cut once by its own lip outline; guide: optional thickness map while painting
     this.L=[-.34,-.52];this.lit=LIGHTS.day;this.tilt=0;this.makeFlakes();}
   makeFlakes(){const n=this.n,W=this.W;this.fl=[2.1,5.2].map((c,s)=>{const b=new Uint8Array(n),t=new Uint8Array(n),p=new Uint8Array(n);for(let j=0;j<this.H;j++)for(let i=0;i<W;i++){const cx=Math.floor(i/c),cy=Math.floor(j/c),ox=(cx+.5+(hash(cx+s*91,cy)-.5)*.5)*c,oy=(cy+.5+(hash(cx,cy+s*57)-.5)*.5)*c,r=c*(s?.26+.24*hash(cx+5,cy+9):.34),d=Math.max(Math.abs(i+.5-ox)*.9+Math.abs(j+.5-oy)*.4,Math.abs(j+.5-oy)),k=j*W+i;b[k]=255*clamp((r-d)/.8+.5);t[k]=255*hash(cx+17,cy+s*3+31);p[k]=255*hash(cx+3,cy+77);}return{b,t,p};});}
   mark(x0,y0,x1,y1){x0=clamp(x0|0,0,this.W-1);y0=clamp(y0|0,0,this.H-1);x1=clamp(Math.ceil(x1),0,this.W-1);y1=clamp(Math.ceil(y1),0,this.H-1);const d=this.dirty;this.dirty=d?[Math.min(d[0],x0),Math.min(d[1],y0),Math.max(d[2],x1),Math.max(d[3],y1)]:[x0,y0,x1,y1];this.rect=this.rect?[Math.min(this.rect[0],x0),Math.min(this.rect[1],y0),Math.max(this.rect[2],x1),Math.max(this.rect[3],y1)]:[x0,y0,x1,y1];}
@@ -71,11 +72,11 @@ export class Surface{
   /** Wetness fades: matte and stain formulas lose their wet look. */
   dry(k=.93){const w=this.f[WT],W=this.W;let x0=1e9,x1=-1,y0=1e9,y1=-1;for(let i=0;i<w.length;i++)if(w[i]>.004){w[i]=w[i]<.03?0:w[i]*k;const x=i%W,y=i/W|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;y1=y;}if(x1<0)return false;const r=this.rect;this.mark(x0,y0,x1,y1);this.rect=r;return true;}
   // ---- shading ----
-  render(bare=false,to=null){const clip=this.clip,D=to?[0,0,this.W-1,this.H-1]:this.dirty;if(!D)return this.cv;if(!to)this.dirty=null;const o=to||this.img.data,W=this.W,f=this.f,lt=this.lit,[lx,ly]=this.L,cx=lx*.62,cy=ly*.62,tl=this.tilt,[F0,F1]=this.fl,big=this.lips?1:.7,rim=this.rim,ew=(EDGES[EDGE.style]||EDGES.natural)[2],es=.5+EDGE.soft;
+  render(bare=false,to=null){const clip=this.clip,D=to?[0,0,this.W-1,this.H-1]:this.dirty;if(!D)return this.cv;if(!to)this.dirty=null;const o=to||this.img.data,W=this.W,f=this.f,lt=this.lit,[lx,ly]=this.L,cx=lx*.62,cy=ly*.62,tl=this.tilt,[F0,F1]=this.fl,big=this.lips?1:.7,rim=this.rim,out=this.out,ew=(EDGES[EDGE.style]||EDGES.natural)[2],es=.5+EDGE.soft;
     for(let y=D[1];y<=D[3];y++)for(let x=D[0];x<=D[2];x++){const i=y*W+x,p=i*4,al=this.alpha[i];if(al<=0){o[p+3]=0;continue;}const m=bare?0:f[M][i],st=bare?0:f[Q][i]+f[Q+1][i]+f[Q+2][i],nx=this.nx[i],ny=this.ny[i],wr=this.wr[i];let r,g,b;const a0=this.alb[i*3],a1=this.alb[i*3+1],a2=this.alb[i*3+2];let cut=1,l0=this.light[i*3],l1=this.light[i*3+1],l2=this.light[i*3+2],sp=this.spec[i];
       if(m>.004||st>.01){const im=m>.001?1/m:0;
-        // soft rim: cover depends on the distance to the lip outline only, so more coats never harden it again
-        if(rim){const w=ew?Math.max(.022,(im?f[FE][i]*im:.1)*ew*es):.42*(.45+es*.55),t=clamp(rim[i]/w);cut=t*t*(3-2*t);if(!ew)cut=Math.pow(cut,.8);}const sp0=sp;
+        // cover depends on the distance to the lip outline only, so more coats never harden the edge again
+        if(rim){if(!ew){const t=clamp(rim[i]/(.42*(.45+es*.55)));cut=Math.pow(t*t*(3-2*t),.8);}else if(out[i]>0){const w=Math.min(2.4,ew*es*clamp((im?f[FE][i]*im:.08)/.08,.8,1.4));cut=1-smooth(0,w,out[i]);}}const sp0=sp;
         let gl=f[G][i]*im,sh=f[SH][i]*im,mt=f[MT][i]*im;const pres=clamp(m*2.2),wet=clamp(f[WT][i]*im)*(1-gl)*.38;gl=clamp(gl+wet);const fill=pres*gl;
         const cr=1+wr*.35*(1-gl);r=film((f[K][i]+f[Q][i])*cr,f[S][i]*cr,a0);g=film((f[K+1][i]+f[Q+1][i])*cr,f[S+1][i]*cr,a1);b=film((f[K+2][i]+f[Q+2][i])*cr,f[S+2][i]*cr,a2);
         const tx=1+wr*(.20*(1-gl)*pres-.16*fill);l0*=tx;l1*=tx;l2*=tx;
@@ -88,19 +89,19 @@ export class Surface{
             if(c0>.97&&c1>.97&&c2>.97){const z=ph+nq*3+tl;c0=.6+.4*Math.sin(z);c1=.6+.4*Math.sin(z+2.1);c2=.6+.4*Math.sin(z+4.2);}r+=c0*k*.85;g+=c1*k*.85;b+=c2*k*.85;}}
         if(cut<1){sp=lerp(sp0,sp,cut);const Y=.2126*r+.7152*g+.0722*b,q=.12*(1-cut);r+=(Y-r)*q;g+=(Y-g)*q;b+=(Y-b)*q;}
       }else{r=a0;g=a1;b=a2;}
-      if(this.lips&&this.E[i]>0){const c=Math.min(1,this.light[i*3+1]*1.25);sp*=c*c*c;}sp*=lt.s;o[p]=255*toGam(clamp((r*l0+sp)*lt.t[0]));o[p+1]=255*toGam(clamp((g*l1+sp)*lt.t[1]));o[p+2]=255*toGam(clamp((b*l2+sp)*lt.t[2]));o[p+3]=255*(clip?clip[i]*clamp((m+st)*40)*cut:al);}
+      if(this.lips&&this.E[i]>0){const c=Math.min(1,this.light[i*3+1]*1.25);sp*=c*c*c;}sp*=lt.s;o[p]=255*toGam(clamp((r*l0+sp)*lt.t[0]));o[p+1]=255*toGam(clamp((g*l1+sp)*lt.t[1]));o[p+2]=255*toGam(clamp((b*l2+sp)*lt.t[2]));o[p+3]=255*(clip?clamp((m+st)*40)*cut:al);}
     if(this.lips){const E=this.edges||(this.edges=this.findEdges()),t=[];for(const i of E){const p=i*4,u=p-W*4,d=p+W*4;for(let c=0;c<3;c++)t.push((o[p+c]*2+o[u+c]+o[d+c])/4);}E.forEach((i,k)=>{const x=i%W,y=i/W|0;if(x<D[0]||x>D[2]||y<D[1]||y>D[3])return;for(let c=0;c<3;c++)this.aa===0?0:o[i*4+c]=t[k*3+c];});}
     if(!to&&this.cx)this.cx.putImageData(this.img,0,0,D[0],D[1],D[2]-D[0]+1,D[3]-D[1]+1);return this.cv;}
   findEdges(){const r=[],P=this.part,W=this.W;for(let y=1;y<this.H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if((P[i]===3)!==(P[i-W]===3)||(P[i]===3)!==(P[i+W]===3))r.push(i);}return r;}
   bareCanvas(){const c=document.createElement('canvas');c.width=this.W;c.height=this.H;const im=new ImageData(this.W,this.H);this.render(true,im.data);c.getContext('2d').putImageData(im,0,0);return c;}
   setLight(id){this.lit=LIGHTS[id]||LIGHTS.day;this.lightId=id;this.dirty=[0,0,this.W-1,this.H-1];}
   // ---- styles, auto apply, measurement ----
-  styleMap(style){const o={},r=new Float32Array(this.n);for(let i=0;i<this.n;i++){if(this.alpha[i]<.5)continue;o.u=this.U[i];o.v=this.V[i];o.part=this.part[i];o.e=this.E[i];r[i]=styleAt(style,o);}return r;}
+  styleMap(style){const o={},r=new Float32Array(this.n);for(let i=0;i<this.n;i++){if(this.alpha[i]<.5)continue;o.u=this.U[i];o.v=this.V[i];o.part=this.part[i]||(this.mask[i]>0&&this.near?this.near[i]:0);o.e=this.E[i];r[i]=styleAt(style,o);}return r;}
   fill(style,paint,amount=1,k=1){const t=this.styleMap(style),f=this.f;for(let i=0;i<this.n;i++){const q=t[i]*amount*k;if(q>.004&&this.block[i]<.5)this.deposit(i,q*(this.clip?this.mask[i]:1)*(1+(vnoise(i%this.W*.12,(i/this.W|0)*.05)-.5)*.10),paint);}this.f[WT].fill(0);this.dirty=[0,0,this.W-1,this.H-1];}
   /** Average film colour (no lighting, no highlights) in patches across the lips, against a target product. */
   measure(style,targetPaint){const t=this.styleMap(style),f=this.f,W=this.W,ref=.62;let sT=0,sC=0,up=[0,0],lo=[0,0],dif=0,nL=0,out=0,cor=0,mean=0,m2=0,nn=0;const tol=style==='overlined'||style==='blurred'?6:2.2,P=new Map();
     for(let i=0;i<this.n;i++){const m=f[M][i],pt=this.part[i];if(pt===3||this.alpha[i]<.5)continue;const c=clamp(m/ref),T=t[i];
-      if(pt===0){if(this.E[i]<-tol&&c>.12){out+=c;if(Math.abs(this.U[i])>.82)cor+=c;}continue;}
+      if(pt===0){if(!this.clip&&this.E[i]<-tol&&c>.12){out+=c;if(Math.abs(this.U[i])>.82)cor+=c;}continue;}
       const h=Math.min(c,T);sT+=T;sC+=h;if(pt===1){up[0]+=h;up[1]+=T;}else{lo[0]+=h;lo[1]+=T;}dif+=Math.abs((style==='full'||style==='overlined'?c:clamp(m/.95))-T);nL++;if(T>.8){mean+=Math.min(m,2.2);m2+=Math.min(m,2.2)**2;nn++;}
       if(targetPaint&&T>.35&&m>.05){const k=pt*1000+Math.floor((this.U[i]+1)*5)*10+Math.floor(this.V[i]*2.99);let q=P.get(k);if(!q)P.set(k,q={n:0,a:[0,0,0],b:[[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0]]});q.n++;for(let z=0;z<3;z++){const g=this.alb[i*3+z];q.a[z]+=film(f[K+z][i]+f[Q+z][i],f[S+z][i],g);[.7,1,1.35,1.8,2.3].forEach((w,j)=>q.b[j][z]+=film(targetPaint.K[z]*w*T,targetPaint.S[z]*w*T,g));}}}
     mean/=nn||1;const sd=Math.sqrt(Math.max(0,m2/(nn||1)-mean*mean)),r={cover:sC/(sT||1),upper:up[0]/(up[1]||1),lower:lo[0]/(lo[1]||1),style:clamp(1-dif/(nL||1)*1.25),smear:out/(sT||1),corners:out?cor/out:0,even:['full','overlined'].includes(style)?clamp(1.08-sd/(mean||1)):1};

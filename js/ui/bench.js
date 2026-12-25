@@ -2,7 +2,7 @@
 import{G,screen,go,failed,save,plate,savePlate,resetPlate,isOrder,lastClient,smearEl,formulaRows,colorInfo,texName,analyse,total,allLipsticks,makeProduct,discover,showG,weigh}from'./game.js';
 import{h,L,icon,ib,btn,seg,slider,sheet,closeSheet,toast}from'./dom.js';
 import{PaletteView,shapeOf}from'./palette-view.js';import{wearing}from'./face-view.js';import{productPic}from'../render/product.js';import{studio,marks}from'./swatch.js';
-import{CORE,CORE_TIP,PURE,FX,FXCOL,ING,GRAM,gramsIn}from'../data/ingredients.js';import{BARS,MORE_BARS}from'../data/products.js';
+import{CORE,CORE_TIP,PURE,FX,FXCOL,ING,GRAM,DOSE,gramsIn}from'../data/ingredients.js';import{BARS,MORE_BARS}from'../data/products.js';
 import{similarity,colorHints}from'../core/scoring.js';import{hexToLab}from'../core/color.js';import{sfx,buzz}from'../audio/sfx.js';import{bars,orderBody,wants,newTarget}from'./screens-main.js';import{LIGHTS}from'../render/surface.js';
 const EXTRA={cut:['Cắt','Cut'],scoop:['Múc','Scoop'],wipe:['Lau','Wipe'],hand:['Dời khung','Move']};
 let ui={tab:'base',size:'m',fx:null};
@@ -47,7 +47,7 @@ screen('bench',(el,opt)=>{const s=G.s,o=isOrder()?s.order:null,tgt=!o&&s.mode===
   // ---- ingredient tray ----
   const TABS=[['base',['Chất son','Bases']],['pigment',['Màu','Colours']],['glitter',['Hiệu ứng','Effects']],['lip',['Son có sẵn','Lipsticks']]];
   const tabs=h('div.tabs',{role:'tablist'},TABS.map(([k,n])=>h('button',{type:'button',role:'tab',cls:k===ui.tab?'on':'','aria-selected':k===ui.tab,onclick:e=>{sfx.click();ui.tab=k;ui.fx=null;[...tabs.children].forEach(b=>{b.classList.toggle('on',b===e.currentTarget);b.setAttribute('aria-selected',b===e.currentTarget);});fill();}},L(n))));
-  const portion=(kind,item)=>{const lip=kind==='lip',m=lip?total(item.f)/gramsIn(item.f.parts):GRAM[kind];return{parts:lip?{...item.f.parts}:{[item.id]:1},mass:m,on:kind==='glitter',shape:lip?({solid:'slice',liquid:analyse(item.f).props.visc<35?'drop':'tube',pot:'jar'}[item.form||item.f.form]):shapeOf(item.id,true)};};
+  const portion=(kind,item)=>{const lip=kind==='lip',m=lip?total(item.f)/gramsIn(item.f.parts):GRAM[kind]*DOSE[kind];return{parts:lip?{...item.f.parts}:{[item.id]:1},mass:m,on:kind==='glitter',shape:lip?({solid:'slice',liquid:analyse(item.f).props.visc<35?'drop':'tube',pot:'jar'}[item.form||item.f.form]):shapeOf(item.id,true)};};
   const add=(kind,item,cell)=>{if(v.on_)return;if(v.tool!=='knife')setTool('knife');const c=v.put(portion(kind,item),cell,focus);focus=[...c];changed();};
   /** Tap: one portion. Hold: what it does. Drag upwards: drop it where you like. */
   function chip(kind,item,face,name,hint,b=h('button.chipb',{type:'button','aria-label':name},face,h('span',name))){let t,st=null,ghost=null,eat=false;const end=()=>{clearTimeout(t);ghost?.remove();ghost=null;st=null;bub.hidden=true;};
@@ -56,7 +56,7 @@ screen('bench',(el,opt)=>{const s=G.s,o=isOrder()?s.order:null,tgt=!o&&s.mode===
     b.addEventListener('pointerup',e=>{const g=ghost;end();if(!g)return;const r=host.getBoundingClientRect(),c=v.toCell(e.clientX-r.left,e.clientY-r.top);if(c[0]>0&&c[1]>0&&c[0]<pal.W&&c[1]<pal.H&&e.clientY<r.bottom)add(kind,item,c);});b.addEventListener('pointercancel',end);b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('dragstart',e=>e.preventDefault());
     b.addEventListener('click',()=>{if(eat){eat=false;return;}b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');add(kind,item);});return b;}
   const bub=h('div.bub',{hidden:true}),jar=(i,kind)=>h('i.jar',{cls:'k-'+kind+(i.multi?' holo':''),style:{'--c':i.hex}});
-  function fill(){chips.replaceChildren();chips.scrollLeft=0;const amt=()=>h('span.meta.gr',L('Mỗi lần chạm thêm 1g','Each tap adds 1g'));chips.className='chips t-'+ui.tab;sub.className='subrow s-'+ui.tab;
+  function fill(){chips.replaceChildren();chips.scrollLeft=0;const amt=()=>h('span.meta.gr',L('Mỗi lần chạm thêm ','Each tap adds ')+showG(DOSE[ui.tab]));chips.className='chips t-'+ui.tab;sub.className='subrow s-'+ui.tab;
     if(ui.tab==='base'){sub.replaceChildren(amt());for(const id of CORE){const i=ING[id],a=h('i.art',{html:`<svg viewBox="0 0 54 44" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">${ART[id]}</svg>`});chips.append(chip('base',i,a,L(i),L(CORE_TIP[id])));}}
     else if(ui.tab==='pigment'){sub.replaceChildren(amt());for(const i of PURE)chips.append(chip('pigment',i,jar(i,'pigment'),L(i),L(i.tipVi,i.tipEn)));}
     else if(ui.tab==='glitter'){const k=FX.find(q=>q[0]===ui.fx);sub.replaceChildren(k?h('button.fxb',{type:'button',onclick:()=>{sfx.click();ui.fx=null;fill();}},icon('back',16),h('span',L(k[1]))):h('span.meta',L('Chọn loại, rồi chọn màu','Pick a kind, then a colour')),amt());

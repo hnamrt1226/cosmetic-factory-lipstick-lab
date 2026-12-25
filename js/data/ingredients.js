@@ -30,7 +30,7 @@ P('cyan','Xanh Cyan','Cyan','#1497BC',9,'Lạnh, khử cam','Cancels orange'),
 P('green','Xanh Lá','Green','#2F8F4E',10,'Khử đỏ','Cancels red')];
 // The list above is kept only so that lipsticks saved by earlier versions still look the same. It is never offered.
 const Q=(id,vi,en,hex,s,tvi,ten)=>({...P(id,vi,en,hex,s,tvi,ten),paste:true,load:.07,p:{gloss:36,visc:56}});
-/** The nine colours of the tray: soft pastes, 1 g each. Every other shade has to be mixed.
+/** The nine colours of the tray: soft pastes, half a gram per tap. Every other shade has to be mixed.
  *  s = tinting strength of a gram. White is strong and opaque; black, blue and the reds are held back so that one gram steers a normal mix without ruining it. */
 export const PURE=[
 Q('c_white','Trắng','White','#FFFFFF',20,'Làm sáng và đục màu','Lightens, more opaque'),
@@ -92,7 +92,10 @@ export const PAIRS=[
 ['matte','creamy',{blur:34,soft:12,visc:-4,gloss:-5}],['creamy','gloss',{gloss:-7,blur:-6,spread:6}],['matte','gloss',{gloss:-6,blur:14}],['matte','milky',{blur:26,visc:6,foam:.45}],['creamy','milky',{soft:12,blur:14,foam:.3}],['matte','jelly',{visc:18,blur:16,gloss:-8}],['matte','water',{stain:16,blur:10}],['creamy','water',{stain:8,spread:8}],['creamy','jelly',{visc:8,soft:8}],['gloss','water',{gloss:12,visc:-4,spread:12}],['gloss','milky',{gloss:4}],['jelly','water',{stain:10,visc:8}],['milky','water',{stain:6,milk:6}],
 ['matte','oil',{gloss:-8,soft:-6}],['velvet','mousse',{blur:8,soft:6}],['gloss','jelly',{gloss:7,visc:4}],['gloss','oil',{gloss:5,spread:5}],
 ['milky','jelly',{milk:5,soft:4}],['water','gel',{stain:6}],['water','oil',{stain:-14,visc:6}],['butter','balm',{soft:6,spread:4}],['mud','water',{visc:-10,stain:8}],['creamy','mousse',{soft:6,blur:4}],['satin','velvet',{blur:5}]];
-/** One tap is always 1 g. This is what a gram of each kind weighs in the mixing model; bases and colours take up the same room on the plate. */
+/** Grams added by one tap: 2 g of base, half a gram of colour, 1 g of an effect or of a finished lipstick. */
+export const DOSE={base:2,pigment:.5,glitter:1,lip:1};
+export const doseOf=id=>DOSE[ING[id].kind]||1;
+/** What a gram of each kind weighs in the mixing model; bases and colours take up the same room on the plate. */
 export const GRAM={base:.5,pigment:.5,glitter:.05};
 export const gramOf=id=>{const i=ING[id];return i.kind==='pigment'&&!i.paste?.04:GRAM[i.kind]||GRAM.base;};
 /** Weight in grams of a set of parts. */

@@ -20,4 +20,4 @@ export class LipGeo{
 /** Target thickness (0..1) of each lip style at a lip coordinate. d = distance outside the lip line. */
 export function styleAt(style,o){const a=Math.abs(o.u),v=o.v,inn=v*(1-smooth(.55,1.02,a)*.75);
   if(o.part===3)return 0;if(o.part===0){if(style==='overlined')return clamp(1-(-o.e)/3.2)*.95;if(style==='blurred')return clamp(1-(-o.e)/4)*.35;return 0;}
-  switch(style){case'inner':return smooth(.22,.8,inn);case'gradient':return .16+.84*smooth(.18,.85,inn);case'ombre':return .30+.70*smooth(.25,.80,inn);case'blurred':return .25+.75*smooth(0,.42,Math.min(v*1.1,(1-a)*2.6));case'glossy':return .62+.38*smooth(.75,.2,a)*smooth(.1,.55,v);default:return smooth(-.02,.06,Math.min(v,(1-a)*2));}}
+  switch(style){case'inner':return smooth(.22,.8,inn);case'gradient':return .16+.84*smooth(.18,.85,inn);case'ombre':return .30+.70*smooth(.25,.80,inn);case'blurred':return .25+.75*smooth(0,.42,Math.min(v*1.1,(1-a)*2.6));case'glossy':return .62+.38*smooth(.75,.2,a)*smooth(.1,.55,v);default:return 1;}}

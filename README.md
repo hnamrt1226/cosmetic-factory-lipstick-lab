@@ -7,8 +7,8 @@ Game pha son chơi ngay trên trình duyệt: trộn màu và chất son trên �
 ## Cách chơi
 
 1. Nhận khách và xem họ muốn màu gì, chất son ra sao.
-2. Mỗi lần chạm một nguyên liệu là thêm đúng 1 g. Cũng có thể kéo nó thả vào chỗ bạn muốn trên đĩa. Nhấn giữ để xem công dụng.
-3. Kéo dao qua lại để trộn. Nút ½ Chia đôi cắt hỗn hợp thành hai nửa đúng bằng nhau, chia bao nhiêu lần cũng được, để lấy lượng nhỏ hơn 1 g. Bỏ hết để pha lại từ đầu; bấm Hoàn tác nếu lỡ tay.
+2. Mỗi lần chạm thêm 2 g chất son hoặc 0,5 g màu; hiệu ứng và son có sẵn là 1 g. Cũng có thể kéo nó thả vào chỗ bạn muốn trên đĩa. Nhấn giữ để xem công dụng.
+3. Kéo dao qua lại để trộn. Nút ½ Chia đôi cắt hỗn hợp thành hai nửa đúng bằng nhau, chia bao nhiêu lần cũng được, để lấy lượng nhỏ hơn. Bỏ hết để pha lại từ đầu; bấm Hoàn tác nếu lỡ tay.
 4. Dùng Cọ thử chấm vào đĩa rồi quẹt lên giấy cạnh vệt màu của khách, hoặc bấm Quẹt nhanh. Có thể thử trên giấy, trên da hoặc trên môi, và giữ lại ba mẫu gần nhất để so.
 5. Chọn đống son ưng ý, đóng thành son thỏi, son lỏng hoặc son hũ.
 6. Tự tô bằng 8 dụng cụ rồi giao khách. Chọn kiểu viền môi Rõ, Tự nhiên, Tán mờ hoặc Loang và kéo thanh Độ mềm viền; viền chỉ là cách hiển thị, không ảnh hưởng điểm.
@@ -27,7 +27,7 @@ Mọi thứ được lưu trong trình duyệt. Ảnh dùng để lấy màu ch�
 
 ## Chân dung khách
 
-20 chân dung nằm trong `assets/lipstudio`: `faces` là ảnh gốc, `masks` là vùng môi, `customers.json` giữ đường viền môi. Ảnh gốc không bị sửa. `js/render/photo.js` tách ánh sáng và vân môi từ ảnh để vẽ lớp son ở canvas riêng.
+20 chân dung nằm trong `assets/lipstudio`: `faces` là ảnh gốc, `masks` là vùng môi, `customers.json` giữ đường viền môi riêng của từng người. Trong game, vùng tô được dựng từ `lipPath` nên phóng to vẫn sắc: phủ kín tới hết đường viền, chỉ mềm dần một đoạn ngắn ra ngoài. Ảnh gốc không bị sửa. `js/render/photo.js` tách ánh sáng và vân môi từ ảnh để vẽ lớp son ở canvas riêng.
 
 ## Đồ họa
 
