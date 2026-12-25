@@ -33,7 +33,7 @@ export class PaletteView{
       const L=e.getCoalescedEvents?.();if(this.on_&&L?.length>1)for(const q of L)this.go(this.local(q),e);else this.go(p,e);});
     const up=e=>{this.pt.delete(e.pointerId);if(this.pinch){if(this.pt.size===0)this.pinch=null;return;}if(this.pan){this.pan=null;return;}this.up(e);};o.addEventListener('pointerup',up);o.addEventListener('pointercancel',up);
     o.addEventListener('wheel',e=>{e.preventDefault();this.zoomAt(Math.exp(-e.deltaY*.0015),...this.local(e));},{passive:false});o.addEventListener('contextmenu',e=>e.preventDefault());o.addEventListener('pointerleave',e=>{if(!this.on_&&e.pointerType==='mouse'){this.hover=false;this.redraw=true;}});}
-  aim(p,e){const t=e.pointerType==='touch'&&['knife','cut','scoop'].includes(this.tool);return this.toCell(p[0],p[1]-(t?34:0));}
+  aim(p,e){const t=e.pointerType==='touch'&&this.lift&&['knife','cut','scoop'].includes(this.tool);return this.toCell(p[0],p[1]-(t?34:0));}
   get width(){return KNIFE[this.size]||(this.auto=(this.auto||46)+(Palette.bladeFor(this.pal.home)-(this.auto||46))*(this.on_?0:.2));}
   pressure(e){return this.autoP&&e.pointerType==='pen'&&e.pressure>0?clamp(e.pressure*1.15):this.press;}
   down(p,e){const c=this.aim(p,e),P=this.pal;P.finish();this.on_=true;this.hover=true;this.last=c;this.moved=0;this.start=c;this.k.x=c[0];this.k.y=c[1];this.redraw=true;this.sel=null;
@@ -44,7 +44,7 @@ export class PaletteView{
     else if(this.tool==='dip'){this.carry=true;const f=P.sample(...c,6);if(f){sfx.rub('cream',.5);setTimeout(()=>sfx.quiet(),120);buzz(6);this.fx.push({t:0,x:c[0],y:c[1],c:linToHex(tipLin(f))});this.on.pick?.(f,c);}else{sfx.no();this.on.empty?.();}this.on_=false;}
     else if(this.tool==='select'){const h=P.heap(...c);this.sel=h;this.on.select?.(h);if(h){sfx.click();this.outline(h);}else sfx.no();this.on_=false;}}
   /** Puts exactly one portion on the plate: at the given cell, or beside / on top of the heap in use. */
-  put(a,c,from){const P=this.pal;P.finish();const q=c||P.spot(...(from||[P.W/2,P.H/2]),a.mass,a.on),x=clamp(q[0],16,P.W-17),y=clamp(q[1],16,P.H-17);P.begin('add');P.place(x,y,a.parts,a.mass,a.shape);({drop:sfx.drop,powder:sfx.powder,sprinkle:sfx.powder,tube:sfx.squeeze}[a.shape]||sfx.plop)();buzz(6);this.fx.push({t:0,x,y,c:'#fff',n:'+1g'});this.redraw=true;return[x,y];}
+  put(a,c,from){const P=this.pal;P.finish();const q=c||P.spot(...(from||[P.W/2,P.H/2]),a.mass,a.on),x=clamp(q[0],16,P.W-17),y=clamp(q[1],16,P.H-17);P.begin('add');P.place(x,y,a.parts,a.mass,a.shape);({drop:sfx.drop,powder:sfx.powder,sprinkle:sfx.powder,tube:sfx.squeeze}[a.shape]||sfx.plop)();buzz(6);this.fx.push({t:0,x,y,c:'#fff',n:a.n});this.redraw=true;return[x,y];}
   go(p,e){const c=this.aim(p,e),P=this.pal;this.hover=true;this.redraw=true;if(this.carry)this.on.carry?.(e);if(!this.on_){this.k.x=c[0];this.k.y=c[1];return;}
     const dx=c[0]-this.last[0],dy=c[1]-this.last[1],L=Math.hypot(dx,dy);if(L<.35)return;this.moved+=L;
     if(this.tool==='knife'){if(!this.dirSet&&L<1.6)return;const th=Math.atan2(dy,dx);let t=th+Math.PI/2;const pref=a=>Math.cos(a)*.62+Math.sin(a)*.78;if(!this.dirSet){if(pref(t)<0)t+=Math.PI;const d0=wrap(t-this.k.a);if(Math.abs(d0)>1.9)t+=0;this.k.a=t;this.dirSet=true;}

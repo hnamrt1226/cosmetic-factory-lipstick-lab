@@ -242,6 +242,15 @@ export class Palette{
       for(let y=b;y<=d;y++)for(let x=a;x<=c;x++){const i=y*this.W+x,j=at(x,y);if(!(this.h[i]>0))continue;q.h[j]=this.h[i];q.dry[j]=this.dry[i];q.wk[j]=this.wk[i];for(let s=0;s<this.m.length;s++)q.m[s][j]=this.m[s][i];}
       q.flakes=this.flakes.map(f=>({...f,x:t?f.y-b+X:f.x-a+X,y:t?f.x-a+Y:f.y-b+Y}));q.dirty=[0,0,W-1,H-1];return true;};
     return put(false)||put(true)?q:null;}
+  /** A longer or shorter plate of the same width: nothing on it changes, and undo and redo keep working. Null if the product would not fit. */
+  tall(H){this.finish();if(H===this.H)return this;const W=this.W,q=new Palette(W,H),want=(H-this.H)/2/TILE,span=Math.ceil(Math.max(H,this.H)/TILE);let dt=null;
+    const fits=(a,w,x0,y0)=>{for(let i=0;i<a.length;i++)if(a[i]>0){const x=x0+i%w,y=y0+(i/w|0);if(y<0||y>=H||!q.ok[y*W+x])return false;}return true;};
+    for(const d of Array.from({length:span*2+1},(_,i)=>i-span).sort((a,b)=>Math.abs(a-want)-Math.abs(b-want)))if(fits(this.h,W,0,d*TILE)){dt=d;break;}if(dt===null)return null;const dy=dt*TILE;
+    const put=(a,b)=>{const y0=Math.max(0,-dy),y1=Math.min(this.H,H-dy);if(y1>y0)b.set(a.subarray(y0*W,y1*W),(y0+dy)*W);return b;};q.ids=[...this.ids];q.m=this.m.map(a=>put(a,new Float32Array(q.n)));for(const k of['h','dry','wk'])put(this[k],q[k]);
+    const fl=l=>l.map(f=>({...f,y:f.y+dy})),c=Math.ceil(W/TILE);q.blade={...this.blade};q.bladeMass=this.bladeMass;q.flakes=fl(this.flakes);q.rnd=this.rnd;q.turn=this.turn;
+    const act=a=>{const tiles=new Map();for(const t of a.tiles.values()){const ty=t.ty+dt,w=Math.min(TILE,W-t.tx*TILE);if(!fits(t.d[0],w,t.tx*TILE,ty*TILE))return null;if(ty<0||ty*TILE>=H)continue;const hh=Math.min(TILE,H-ty*TILE);tiles.set(ty*c+t.tx,{tx:t.tx,ty,d:t.d.map(a=>{const o=new Float32Array(w*hh);o.set(a.subarray(0,Math.min(a.length,o.length)));return o;})});}return{...a,tiles,blade:{...a.blade},fl:fl(a.fl)};};
+    for(const k of['undoS','redoS'])for(let i=this[k].length-1;i>=0;i--){const a=act(this[k][i]);if(!a)break;q[k].unshift(a);}
+    q.dirty=[0,0,W-1,H-1];return q;}
   /** Optional helper: blend a heap completely (only when the player asks for it). */
   homogenise(h){this.begin('auto');let x0=1e9,y0=1e9,x1=0,y1=0,t=0,dr=0;for(const c of h.cells){const x=c%this.W,y=c/this.W|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);t+=this.h[c];}
     this.touch(x0,y0,x1,y1);const avg=this.m.map(a=>{let s=0;for(const c of h.cells)s+=a[c];return s/t;});for(const c of h.cells){for(let s=0;s<this.m.length;s++)this.m[s][c]=avg[s]*this.h[c];this.dry[c]=0;}

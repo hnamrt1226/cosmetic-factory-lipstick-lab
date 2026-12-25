@@ -124,3 +124,34 @@ body:has(.scr.bench) .toast{top:calc(64px + var(--sat))}@media (min-aspect-ratio
 @media (min-width:900px){.zonebar{flex:0 1 auto}.edgebar{flex:1 1 calc(100% - 330px);margin-left:22px}}
 @media (max-width:600px){.edgebar .sl span{display:none}.edgebar .seg button{padding:0 9px;font-size:13px}}
 @media (min-width:700px) and (max-height:520px){.zonebar{flex:0 1 auto;gap:7px}.edgebar{flex:1 1 calc(100% - 300px);margin-left:0}.edgebar .sl span{display:none}.zonebar .seg button{padding:0 9px;min-height:30px;font-size:13px}.mkd{gap:2px 8px}}
+.st-line,.fullb,.chipb.bk{display:none}
+/* upright phones and tablets: a layout of its own, built around the plate */
+@media (max-aspect-ratio:21/20){
+.scr.bench{height:100vh;height:100dvh;bottom:auto;padding-top:calc(50px + var(--sat))}
+.bench .topbar{height:calc(48px + var(--sat));padding:var(--sat) 8px 0;gap:6px}.bench .topbar .ib{width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border-radius:13px}.bench .topbar .mini{min-height:40px;padding:2px 12px 2px 3px;border-radius:20px}.bench .mini .pic{width:34px;height:34px}.bench .mini .chip.round{width:30px!important;height:30px!important}.bench .topbar .btn{min-height:40px;padding:4px 18px;border-radius:14px}
+.swst:not(.open){position:relative;margin:0 8px;gap:0;grid-template-columns:minmax(0,1fr)}.swst:not(.open) :is(.st-sc,.st-tip){display:none}
+.swst:not(.open) .card{height:clamp(56px,10dvh,84px);padding-right:38px}
+.swst:not(.open) .st-act{position:absolute;right:0;top:0;width:38px;height:clamp(56px,10dvh,84px);flex-direction:column;gap:0}.swst:not(.open) .st-act .sb{flex:1;min-height:0;padding:0;border-radius:0;background:none;box-shadow:none;color:var(--deep)}.swst:not(.open) .st-act .sb span:last-child{display:none}.swst:not(.open) .sb .ic{width:30px;height:30px;align-items:center;justify-content:center;border-radius:10px}.swst.need:not(.open) .sb.go .ic{background:linear-gradient(180deg,#A9607D,#8F4C67);color:#fff}
+.swst.stale:not(.open) .zb::after{content:"";position:absolute;z-index:3;right:6px;top:6px;width:9px;height:9px;border-radius:50%;background:#D8803A;box-shadow:0 0 0 2px #fdfaf5}
+.swst:not(.open) .st-line{display:flex;align-items:center;justify-content:center;min-height:28px;font-size:13px;color:var(--mut);white-space:nowrap}.st-line span+span::before{content:"·";margin:0 7px;color:var(--p4);font-weight:400}.st-line b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}.st-line .a b{color:var(--deep)}
+.swst.open{inset:calc(48px + var(--sat)) 0 0}.swst.open~*{visibility:hidden}
+.scale{left:calc(2.2% + 10px);top:18px;bottom:auto;min-height:32px;padding:2px 11px 2px 4px;gap:6px;border-radius:16px;background:#ffffffa8;box-shadow:none}.scale .sw{width:22px;height:22px}.scale b{font:600 14px/1 inherit;font-size:14px}.scale small{display:none}
+.fullb{display:flex;position:absolute;z-index:3;right:calc(2.2% + 6px);top:14px;width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border-radius:13px;background:#ffffffa8;color:var(--deep)}
+.coach2{top:auto;bottom:20px;padding:5px 13px;font-size:13px}
+.bench .dock{padding:0 0 var(--sab);gap:0;border-radius:16px 16px 0 0}.bench .shelf{padding:0;border-radius:16px 16px 0 0}.bench .subrow{display:none}
+.bench .tabs{height:36px;overflow:hidden}.bench .tabs button{flex:1 1 auto;min-height:36px;padding:0 4px;font-size:13.5px;white-space:nowrap}
+.bench .chips,.bench .chips.t-pigment{display:flex;gap:0;height:58px;min-height:58px;padding:0 max(0px,(100% - 620px)/2);align-items:stretch;justify-content:flex-start;overflow:auto hidden;scrollbar-width:none;overscroll-behavior-x:contain}.bench .chips::-webkit-scrollbar{display:none}
+.bench .chipb,.bench .t-pigment .chipb,.bench .chips.t-base .chipb{flex:1 0 56px;max-width:none;min-height:0;flex-direction:column;justify-content:center;gap:2px;padding:0 1px;border-radius:12px;background:none;font-size:11px;font-weight:500;line-height:1.1;text-align:center;touch-action:pan-x}.bench .chips.t-base .chipb{flex-basis:44px;min-width:44px}
+.bench .chips.t-pigment .chipb{flex-basis:40px}.bench .t-pigment .chipb span{display:none}.bench .jar,.bench .t-pigment .jar,.jar.dragimg{flex:none;width:clamp(26px,8vw,38px);height:clamp(26px,8vw,38px)}.bench .t-glitter .jar{width:28px;height:28px;margin:3px 0}
+.bench.names .t-pigment .chipb span{display:block;font-size:9.5px;line-height:1}.bench.names .t-pigment .jar{width:26px;height:26px}
+.bench .art{width:42px;height:34px}.bench .chipb.lp{flex:0 0 66px;justify-content:center}.bench .lp .pic{width:32px;height:39px}.bench .chipb>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.4}.bench.names .t-pigment .chipb span{white-space:normal}.bench .chipb.bk{display:flex;color:var(--deep)}.chips .none{font-size:13px}
+.bench .tools{height:54px;gap:2px;padding:3px 4px;align-items:stretch;justify-content:center}.bench .tools .ib,.bench .half{flex:1 1 0;max-width:92px;min-width:0;min-height:0;padding:0;flex-direction:column;justify-content:center;align-items:center;gap:1px;border-radius:13px;font-size:10px;font-weight:500;line-height:1.15;white-space:nowrap}.bench .tools .tx{font-size:10px}
+.bench .half{background:none;box-shadow:none;color:inherit}.bench .half b{font:700 21px/22px var(--ser);color:var(--deep)}.bench .half:disabled{background:none;color:inherit;opacity:.38}.bench .tools .ib.on{background:linear-gradient(160deg,#C2577F,#93395E);color:#fff}
+/* whole-screen mixing */
+.bench.full{padding-top:calc(4px + var(--sat))}.bench.full .topbar{display:none}.bench.full .swst{display:flex;align-items:center;gap:10px;height:40px;margin:0 10px}.full .swst .card,.full .swst .exp{display:none!important}.full .swst:not(.open) .st-sc{display:flex}.full .swst .marks{display:none}.full .swst:not(.open) .flat{display:flex;width:84px;height:30px}.full .swst .st-line{flex:1;min-height:40px}.full .swst:not(.open) .st-act{position:static;height:40px}
+body:has(.scr.bench) .toast{top:auto;bottom:calc(166px + var(--sab))}
+}
+@media (max-width:374px) and (max-aspect-ratio:21/20){.bench .chips.t-pigment .chipb{flex-basis:40px}.st-line{font-size:12.5px}.bench .tabs button{font-size:13px}}
+@media (max-width:350px) and (max-aspect-ratio:21/20){.bench .chips.t-pigment .chipb{flex-basis:43px}.bench .tools .tx,.bench .half span{display:none}.bench .half b{font-size:26px}}
+@media (min-width:601px) and (max-aspect-ratio:21/20){.swst:not(.open) .card,.swst:not(.open) .st-act{height:98px}.swst:not(.open) .st-line{font-size:15px;min-height:34px}.bench .tools .tx,.bench .tools .half{font-size:11.5px}.bench .chipb{font-size:13px!important}}
+[hidden]{display:none!important}

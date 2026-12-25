@@ -13,7 +13,7 @@ Game pha son chơi ngay trên trình duyệt: trộn màu và chất son trên �
 5. Chọn đống son ưng ý, đóng thành son thỏi, son lỏng hoặc son hũ.
 6. Tự tô bằng 8 dụng cụ rồi giao khách. Chọn kiểu viền môi Rõ, Tự nhiên, Tán mờ hoặc Loang và kéo thanh Độ mềm viền; viền chỉ là cách hiển thị, không ảnh hưởng điểm.
 
-Trên điện thoại, một ngón điều khiển dụng cụ, hai ngón để phóng to và di chuyển.
+Trên điện thoại, một ngón điều khiển dụng cụ, hai ngón để phóng to và di chuyển. Màn hình dọc có bố cục riêng: bảng inox chiếm gần hết chỗ, nút góc trên bảng mở chế độ trộn toàn màn hình, nhấn giữ một viên màu hay dụng cụ để xem tên.
 
 Khay chỉ có 9 màu gốc: Trắng, Đen, Đỏ, Vàng, Xanh dương, Magenta, Cyan, Xanh lá, Nâu. Mọi màu khách đặt đều pha được từ chúng.
 
