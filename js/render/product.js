@@ -30,4 +30,4 @@ export function drawProduct(x,cx,floor,H,p,o={}){const S=SKIN[p.skin]||SKIN.silv
     if(o.lid!==false&&open<.98){const y=top-H*.05-open*H*.5,X=cx+open*w*.12;x.globalAlpha=1-open*.0;for(let i=6;i>=0;i--){x.fillStyle=cyl(x,X-w*.5,X+w*.5,S);lid(X,y+i*H*.02,1.03,()=>x.fill());}lid(X,y,1.03,()=>{x.fillStyle=mx(S.a,'#FFFFFF',.4);x.fill();x.strokeStyle=al(S.c,.4);x.stroke();});deco(x,S,X,y,w*.6);x.globalAlpha=1;}
     x.restore();}
   x.restore();}
-export function productPic(p,w=90,h=130,o={}){const d=2,c=document.createElement('canvas');c.width=w*d;c.height=h*d;c.style.width=w+'px';c.style.height=h+'px';const x=c.getContext('2d');x.scale(d,d);drawProduct(x,w/2,h*.93,(p.form||p.f.form)==='pot'?Math.min(w*.98,h*.8):h*.84,p,o);return c;}
+export function productPic(p,w=90,h=130,o={}){const d=2,c=document.createElement('canvas');c.width=w*d;c.height=h*d;c.style.width=w+'px';c.style.height=h+'px';const x=c.getContext('2d');x.scale(d,d);drawProduct(x,w/2,h*.93,(p.form||p.f.form)==='pot'?Math.min(w*.72,h*.8):h*.84,p,o);return c;}
