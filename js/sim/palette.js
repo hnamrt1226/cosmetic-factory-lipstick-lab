@@ -223,6 +223,9 @@ export class Palette{
     // a mixture that is already even gives two halves of exactly the same colour and texture
     const mask=new Uint8Array(this.n);for(const c of o.cells)mask[c]=1;const even=this.describe(o.cells,mask).even>.86;if(even){for(const c of o.cells)this.touch(c%this.W,c/this.W|0,c%this.W,c/this.W|0);const avg=this.m.map(a=>{let s=0,t=0;for(const c of o.cells){s+=a[c];t+=this.h[c];}return s/t;});for(const c of o.cells)for(let s=0;s<avg.length;s++)this.m[s][c]=avg[s]*this.h[c];}
     this.reshape(o.cells,...best,P=>this.fair(o.cells,P,c=>best[1]?(c/this.W|0)>best[0][0].y+g:c%this.W>best[0][0].x+g));best[0].even=even;return best[0];}
+  /** CHIA in the game: keeps one half, exactly, in the middle of where the heap was. One undo brings the whole heap back. */
+  halveKeep(x,y){const o=this.near(x,y),d=this.halve(x,y);if(!d)return null;this.finish();const b=this.near(d[1].x,d[1].y),mask=new Uint8Array(this.n);for(const c of b.cells)mask[c]=1;this.remove({cells:b.cells,mask},true);
+    const a=this.near(d[0].x,d[0].y),r=d[0].r,m=r+9,q={x:clamp(o.x,m,this.W-1-m),y:clamp(o.y,m,this.H-1-m),r};this.reshape(a.cells,[q]);return q;}
   /** Streaks may stay, but each half gets exactly half of every ingredient, so its recipe is the old one divided by two. */
   fair(cells,P,second){const n=cells.length,at=new Map(cells.map((c,i)=>[c,i])),w=new Float64Array(n),tot=new Float64Array(n);for(const[a,b,q]of P){const i=at.get(a);if(i===undefined)continue;tot[i]+=q;if(second(b))w[i]+=q;}for(let i=0;i<n;i++)w[i]=tot[i]?w[i]/tot[i]:0;
     let H=0;for(const c of cells)H+=this.h[c];if(!(H>0))return;const h0=cells.map(c=>this.h[c]);
@@ -243,7 +246,7 @@ export class Palette{
   homogenise(h){this.begin('auto');let x0=1e9,y0=1e9,x1=0,y1=0,t=0,dr=0;for(const c of h.cells){const x=c%this.W,y=c/this.W|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);t+=this.h[c];}
     this.touch(x0,y0,x1,y1);const avg=this.m.map(a=>{let s=0;for(const c of h.cells)s+=a[c];return s/t;});for(const c of h.cells){for(let s=0;s<this.m.length;s++)this.m[s][c]=avg[s]*this.h[c];this.dry[c]=0;}
     for(const f of this.flakes){const c=(f.y|0)*this.W+(f.x|0);if(h.mask[c]){const k=h.cells[Math.floor(this.rnd()*h.cells.length)];f.x=k%this.W;f.y=k/this.W|0;}}this.mark(x0,y0,x1,y1);}
-  remove(h){this.begin('take');for(const c of h.cells){this.touch(c%this.W,c/this.W|0,c%this.W,c/this.W|0);for(const a of this.m)a[c]=0;this.h[c]=0;this.dry[c]=0;this.wk[c]=0;}this.flakes=this.flakes.filter(f=>!h.mask[(f.y|0)*this.W+(f.x|0)]);this.mark(0,0,this.W,this.H);this.active=null;}
+  remove(h,same){if(!same)this.begin('take');for(const c of h.cells){this.touch(c%this.W,c/this.W|0,c%this.W,c/this.W|0);for(const a of this.m)a[c]=0;this.h[c]=0;this.dry[c]=0;this.wk[c]=0;}this.flakes=this.flakes.filter(f=>!h.mask[(f.y|0)*this.W+(f.x|0)]);this.mark(0,0,this.W,this.H);this.active=null;}
   serialize(){this.finish();const keep=this.ids.map((id,i)=>[id,this.m[i]]).filter(([,a])=>a.some(v=>v>1e-6));return{v:1,W:this.W,H:this.H,ids:keep.map(k=>k[0]),m:keep.map(k=>k[1].slice()),dry:this.dry.slice(),blade:{...this.blade},bm:this.bladeMass,flakes:this.flakes.map(f=>({...f}))};}
   static load(o){const p=new Palette(o.W,o.H);p.ids=[...o.ids];p.m=o.m.map(a=>Float32Array.from(a));p.dry=Float32Array.from(o.dry);for(const a of p.m)for(let i=0;i<p.n;i++)p.h[i]+=a[i];p.blade=o.blade||{};p.bladeMass=o.bm||0;p.flakes=o.flakes||[];p.dirty=[0,0,p.W-1,p.H-1];return p;}
 }

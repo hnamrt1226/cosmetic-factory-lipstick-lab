@@ -35,7 +35,7 @@ const Q=(id,vi,en,hex,s,tvi,ten)=>({...P(id,vi,en,hex,s,tvi,ten),paste:true,load
 export const PURE=[
 Q('c_white','Trắng','White','#FFFFFF',20,'Làm sáng và đục màu','Lightens, more opaque'),
 Q('c_black','Đen','Black','#121212',.1,'Làm tối và trầm màu','Darkens and mutes'),
-Q('c_red','Đỏ','Red','#EF2020',1.6,'Đỏ tươi, ấm','Bright warm red'),
+Q('c_red','Đỏ','Red','#E00A26',1.6,'Đỏ tươi thuần','Bright pure red'),
 Q('c_yellow','Vàng','Yellow','#FFDB00',14,'Kéo về cam hoặc xanh lá','Leads to orange or green'),
 Q('c_blue','Xanh dương','Blue','#2541D9',.8,'Làm lạnh, kéo về tím','Cools, leads to purple'),
 Q('c_magenta','Magenta','Magenta','#E50083',1.2,'Hồng tím lạnh','Cool pink-purple'),
