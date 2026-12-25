@@ -1,0 +1,13 @@
+// Browser helpers for playtests (loaded only from the console).
+var S=t=>new Promise(r=>setTimeout(r,t));
+window.T={S,q:s=>document.querySelector(s),txt:(t,sel='button')=>[...document.querySelectorAll(sel)].find(b=>b.textContent.trim().startsWith(t)&&b.offsetParent!==null),click:(t,sel)=>{const b=T.txt(t,sel);if(!b)throw new Error('no button '+t);b.click();return S(250);},
+stroke:async(cv,pts,type='mouse',id=1)=>{const r=cv.getBoundingClientRect(),ev=(n,p)=>cv.dispatchEvent(new PointerEvent(n,{bubbles:true,cancelable:true,pointerId:id,pointerType:type,isPrimary:true,button:0,buttons:1,pressure:.5,clientX:r.left+p[0]*r.width,clientY:r.top+p[1]*r.height}));ev('pointerdown',pts[0]);for(let i=1;i<pts.length;i++)for(let k=1;k<=10;k++){ev('pointermove',[0,1].map(c=>pts[i-1][c]+(pts[i][c]-pts[i-1][c])*k/10));if(k%5===0)await S(4);}ev('pointerup',pts.at(-1));await S(30);},
+ov:()=>document.querySelectorAll('.plate canvas')[1],tap:(cv,p,t)=>T.stroke(cv,[p],t)};
+/** Places a formula by hand (one heap per ingredient) and stirs until even, through the real pointer handlers. */
+T.mix=async(f,scale=1,rounds=3)=>{const B=G.bench,P=B.pal,v=B.v,ids=Object.keys(f.parts),c=T.ov();v.cam={z:1,x:0,y:0};const {shapeOf}=await import('../js/ui/palette-view.js');const toF=(x,y)=>[(v.ox+x*v.s)/v.w,(v.oy+y*v.s)/v.h];
+ for(let i=0;i<ids.length;i++){const a=i/ids.length*6.28;v.add={parts:{[ids[i]]:1},mass:f.parts[ids[i]]*scale,shape:shapeOf(ids[i],false),hex:'#fff'};await T.tap(c,toF(P.W/2+Math.cos(a)*22,P.H/2+Math.sin(a)*18));}
+ await T.click('Dao','.tools button');v.size='l';for(let k=0;k<rounds;k++){for(let m=0;m<4;m++){const a=m*Math.PI/4+k*.3,cx=P.W/2,cy=P.H/2,pts=[];for(let j=-5;j<=5;j++){const nx=-Math.sin(a),ny=Math.cos(a),s=j%2?1:-1;pts.push(toF(cx+nx*j*13+Math.cos(a)*78*s,cy+ny*j*13+Math.sin(a)*78*s));}await T.stroke(c,pts);}
+  // gather
+  for(let m=0;m<8;m++){const a=m*Math.PI/4;await T.stroke(c,[toF(P.W/2+Math.cos(a)*118,P.H/2+Math.sin(a)*105),toF(P.W/2+Math.cos(a)*8,P.H/2+Math.sin(a)*8)]);}}v.size='m';await T.S(200);const h=P.heap(P.W/2,P.H/2);return{even:h&&+h.even.toFixed(3),mass:h?.mass,total:P.mass(),read:T.q('.rd').textContent};};
+T.lips=async(tool='doe',type='mouse')=>{const v=G.mk;v.view('close',true);v.cam={...v.to};if(tool)v.tool=tool;const l=v.client.lips,P=(x,y)=>[((400+x-v.cam.x)*v.cam.z+v.w/2)/v.w,((656+y-v.cam.y)*v.cam.z+v.h/2)/v.h];for(let pass=0;pass<2;pass++){const pts=[];let i=0;for(let y=-l.up;y<=l.lo;y+=4.5){const s=i++%2?1:-1;pts.push(P(-l.hw*s,y),P(l.hw*s,y));}await T.stroke(v.cv,pts,type);}await T.S(300);};
+T.close=()=>{document.querySelector('.sheet-bg .ib')?.click();return S(280);};

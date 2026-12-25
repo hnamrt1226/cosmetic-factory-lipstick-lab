@@ -1,0 +1,28 @@
+// Swatch surfaces: back of the hand, forearm, bare-lip samples, paper cards; plus small swatch pictures of a formula.
+import{Surface,paintOf,vnoise}from'./surface.js';import{lipSurface}from'./face.js';import{CLIENT}from'../data/clients.js';
+import{ksOf}from'../core/mixing.js';import{analyse}from'../core/formula.js';import{hexToLin,clamp,lerp,smooth}from'../core/color.js';
+const cap=(x,y,a,b,c,d,r0,r1)=>{const px=x-a,py=y-b,qx=c-a,qy=d-b,t=clamp((px*qx+py*qy)/(qx*qx+qy*qy));return Math.hypot(px-qx*t,py-qy*t)-lerp(r0,r1,t);};
+const smin=(a,b,k)=>{const h=clamp(.5+.5*(b-a)/k);return lerp(b,a,h)-k*h*(1-h);};
+const FING=[[318,128,466,84,24,19],[336,166,506,146,24,19.500],[336,206,494,212,23,19],[318,244,452,274,21,16]];
+function hand(x,y){let d=cap(x,y,-80,190,150,188,86,68);d=smin(d,cap(x,y,170,178,285,184,92,86),26);d=smin(d,cap(x,y,180,118,312,26,34,22),20);for(const f of FING)d=smin(d,cap(x,y,...f),9);return d;}
+const arm=(x,y)=>Math.abs(y-180-12*Math.sin(x/170))-(128-34*smooth(120,470,x)+10*Math.sin(x/105));
+export function limbSurface(kind,skin,scale=1){
+  const W=Math.round(520*scale),H=Math.round(360*scale),n=W*H,F=()=>new Float32Array(n),g={W,H,scale,x0:0,y0:0,alb:new Float32Array(n*3),light:new Float32Array(n*3).fill(1),spec:F(),nx:F(),ny:F(),wr:F(),wx:F(),mask:F().fill(1),block:F(),alpha:F(),U:F(),V:F(),E:F(),part:new Uint8Array(n)};
+  const card=kind==='white'||kind==='black',s=card?hexToLin(kind==='white'?'#F8F6F4':'#1D1B1F'):hexToLin(skin),deep=(s[0]+s[1]+s[2])/3<.3,z=F(),sdf=kind==='arm'?arm:hand;
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const q=j*W+i,x=(i+.5)/scale,y=(j+.5)/scale;if(card){const R=22,dx=Math.max(R-x+6,x-514+R,0),dy=Math.max(R-y+6,y-354+R,0);g.alpha[q]=clamp((R-Math.hypot(dx,dy))*scale);continue;}
+    const d=-sdf(x,y);g.alpha[q]=clamp(d*scale+.5);const A=kind==='arm',hw=A?128-34*smooth(120,470,x)+10*Math.sin(x/105):46,t=clamp(d/hw);let h=hw*Math.sqrt(1-(1-t)**2)*(A?.70:.8);if(kind!=='arm'){for(const f of FING)h+=7*Math.exp(-(((x-f[0]+8)/16)**2+((y-f[1])/13)**2));for(const f of FING)h+=2.2*Math.exp(-(((y-lerp(f[1],188,clamp((f[0]-x)/170)))/4)**2))*smooth(150,200,x)*smooth(320,280,x);}z[q]=h;g.block[q]=0;}
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const q=j*W+i;if(g.alpha[q]<=0)continue;const x=(i+.5)/scale,y=(j+.5)/scale;
+    if(card){const p=(vnoise(x*1.2,y*1.2)-.5)*.02+(vnoise(x*.3,y*2)-.5)*.02;for(let c=0;c<3;c++)g.alb[q*3+c]=s[c]*(1+p*2);g.wr[q]=p*12;g.wx[q]=(vnoise(x*.7,y*.7)-.5)*.3;g.nx[q]=(x-260)/520*.8;g.ny[q]=(y-180)/360*.9;continue;}
+    const l=i&&g.alpha[q-1]>0?q-1:q,r=i<W-1&&g.alpha[q+1]>0?q+1:q,u=j&&g.alpha[q-W]>0?q-W:q,d=j<H-1&&g.alpha[q+W]>0?q+W:q;const gx=clamp((z[r]-z[l])/Math.max(1,r-l)*scale,-2.200,2.200),gy=clamp((z[d]-z[u])/Math.max(1,(d-u)/W)*scale,-2.200,2.200),il=1/Math.sqrt(gx*gx*.8+gy*gy*.8+1),X=-gx*.88*il,Y=-gy*.88*il;g.nx[q]=X;g.ny[q]=Y;
+    const k=smooth(-.4,.98,X*-.34+Y*-.5+il*.8),po=(vnoise(x*1.4,y*1.4)-.5)*.05+(vnoise(x*.021+5,y*.017)-.5)*.035+(vnoise(x*.55,y*1.600)-.5)*.022;g.wr[q]=(vnoise(x*.5,y*1.500)-.5)*.6;g.wx[q]=(vnoise(x*.9+.5,y*1.200)-vnoise(x*.9,y*1.200))*.5;
+    let red=0,nail=0;if(kind!=='arm'){for(const f of FING){red+=.16*Math.exp(-(((x-f[0]+4)/22)**2+((y-f[1])/15)**2));const L=Math.hypot(f[2]-f[0],f[3]-f[1]),ux=(f[2]-f[0])/L,uy=(f[3]-f[1])/L,dx=x-f[2]-ux*3,dy=y-f[3]-uy*3,a=dx*ux+dy*uy,b=-dx*uy+dy*ux;nail=Math.max(nail,smooth(1.060,.94,Math.pow(Math.abs(a/17),3)+Math.pow(Math.abs(b/(f[5]*.66)),2.600)));red+=.14*Math.exp(-((a/20)**2+(b/20)**2));}}
+    const A=[lerp(s[0],.75,red),lerp(s[1],.28,red),lerp(s[2],.25,red)],N=[lerp(s[0],.86,.5),lerp(s[1],.48,.5),lerp(s[2],.46,.5)];for(let c=0;c<3;c++){g.alb[q*3+c]=lerp(A[c],N[c],nail)*(1+po*(1-nail));g.light[q*3+c]=lerp(deep?[.50,.40,.38][c]:[.66,.48,.43][c],1.040,k)*(nail>.05&&nail<.9?.93:1);}
+    g.spec[q]=Math.exp(-((X+.2)**2+(Y+.32)**2)*13)*(deep?.07:.04)+nail*Math.exp(-((X+.1)**2+(Y+.3)**2)*30)*.25;}
+  return new Surface(g);}
+/** Bare lips of a given type, drawn close up. */
+export function lipSample(lip,rim,scale=2,base='minseo',skin){const c=JSON.parse(JSON.stringify(CLIENT[base]));c.lip=[lip,rim];if(skin)c.skin=skin;c.lips.hw=68;c.lips.up=20;c.lips.lo=27;const S=lipSurface(c,scale);for(let j=0;j<S.H;j++)for(let i=0;i<S.W;i++){const X=(i/S.W-.5)*2,Y=(j/S.H-.48)*2;S.alpha[j*S.W+i]*=smooth(1.0,.90,Math.pow(Math.abs(X),3.2)+Math.pow(Math.abs(Y),3.2));}return S;}
+/** Small picture of one smear, rendered with the same physics as the lips. */
+export function smear(f,w=120,h=60,o={}){const s=2,W=Math.round(w*s),H=Math.round(h*s),n=W*H,F=()=>new Float32Array(n),bg=hexToLin(o.bg||'#FFFBFA'),g={W,H,scale:s,x0:0,y0:0,alb:new Float32Array(n*3),light:new Float32Array(n*3).fill(1),spec:F(),nx:F(),ny:F(),wr:F(),wx:F(),mask:F().fill(1),block:F(),alpha:F().fill(1),U:F(),V:F(),E:F(),part:new Uint8Array(n)};
+  const R=h*.33;for(let i=0;i<n;i++){for(let c=0;c<3;c++)g.alb[i*3+c]=bg[c];const x=(i%W)/s,y=(i/W|0)/s,yy=(y-h/2-Math.sin(x/w*5)*h*.04)/R;g.ny[i]=clamp(yy,-1,1)*.75;g.nx[i]=(x/w-.5)*.9+(vnoise(x*.1,3)-.5)*.3;g.wr[i]=(vnoise(x*.05,y*.9)-.5)*.8;g.wx[i]=(vnoise(x*.12+.4,y*.9)-.5)*.4;}
+  const S=new Surface(g),P=g=>{const q=paintOf(g);q.S=[14,14,14];q.K=analyse(g).bulk.map(v=>14*ksOf(v));return q;},p=P(f);S.lit={t:[1,1,1],s:.5};if(o.streaks)p.streaks=o.streaks.map(P);S.begin();S.seed=3;for(let k=0;k<(o.coats||3);k++){S.run=0;let a=w*.13,b=h*.52;for(let i=1;i<=14;i++){const x=lerp(w*.13,w*.86,i/14),y=h*.5+Math.sin(i/14*5)*h*.06;S.stroke(a,b,x,y,'finger',{size:R/12,press:.75,amount:3,hard:.8},{...p,app:{...p.app,creep:0}});a=x;b=y;}}
+  if(!o.bg)for(let i=0;i<n;i++)g.alpha[i]=clamp(S.f[6][i]*5);S.render();return S.cv;}

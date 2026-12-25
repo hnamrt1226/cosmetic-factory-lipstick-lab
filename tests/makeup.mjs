@@ -1,0 +1,17 @@
+// Manual-apply engine: partial paint, layering, undertone, blending, removal, undo, scoring.
+import{buildField,ZONE}from'../js/render/face.js';import{Surface,paintOf,M,G}from'../js/render/surface.js';import{CLIENTS}from'../js/data/clients.js';import{MX,MY}from'../js/core/lips.js';
+let bad=0;const T=(n,ok,i='')=>{if(!ok)bad++;console.log((ok?'PASS ':'FAIL ')+n+'  '+i);};
+const mk=(k=0,s=1.6)=>new Surface(buildField(CLIENTS[k],ZONE.x,ZONE.y,ZONE.w,ZONE.h,s));const P=(parts)=>paintOf({form:'liquid',parts});
+const o={size:1,press:.6,amount:1},cov=(s,f)=>{let a=0,n=0;for(let i=0;i<s.n;i++)if(s.part[i]===1||s.part[i]===2)if(f(s.U[i],s.part[i])){n++;a+=Math.min(1,s.f[M][i]/.6);}return a/n;};
+const paint=(s,p,tool='doe',from=-1,to=1,pass=1)=>{const l=CLIENTS[0].lips;s.startStroke(tool);for(let k=0;k<pass;k++)for(const y of[-13,-8,-4,3,8,13,18,22]){let a=MX+from*l.hw,b=MX+to*l.hw;for(let i=0;i<20;i++)s.stroke(a+(b-a)*i/20,MY+y,a+(b-a)*(i+1)/20,MY+y,tool,o,p);}};
+const red=P({matte:8,red:.5});
+{const s=mk();paint(s,red,'doe',-1,-.15);T('painting half leaves the other half bare',cov(s,u=>u<-.3)>.8&&cov(s,u=>u>.3)<.01,cov(s,u=>u<-.3).toFixed(2));let out=0;for(let i=0;i<s.n;i++)if(s.part[i]===0&&s.E[i]<-1&&s.f[M][i]>.03)out++;T('assisted mode never goes outside',out===0);const b=s.undo();T('undo clears it',b&&s.empty);s.redo();T('redo brings it back',!s.empty);}
+{const s=mk();s.assist=false;paint(s,red,'bullet',-1.25,1.25);let out=0;for(let i=0;i<s.n;i++)if(s.part[i]===0&&s.f[M][i]>.05)out++;T('realistic mode can smear',out>200);s.startStroke();for(let i=0;i<30;i++)s.stroke(MX-90,MY-28,MX+90,MY-28,'swab',o);const m=s.measure('full',red);T('smear is measured',m.smear>.05,m.smear.toFixed(2));}
+{const s=mk();const k=[];for(let i=0;i<4;i++){paint(s,P({jelly:8,carmine:.15}),'doe',-1,1);k.push(cov(s,()=>true)),k.push(s.f[M].reduce((a,b)=>a+b,0));}T('layers build then saturate',k[3]>k[1]*1.25&&k[7]-k[5]<k[3]-k[1]);}
+{const col=(c,p)=>{const s=mk(c);s.fill('full',p,1);const m=s.measure('full',p);return m.meanLab;};const d=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));const sheer=P({oil:8,rose:.1}),full=P({matte:8,rose:.9,white:.3}),ds=d(col(1,sheer),col(6,sheer)),df=d(col(1,full),col(6,full));T('natural lips show through sheer formulas, not opaque ones',ds>df*2.5,`${ds.toFixed(1)} vs ${df.toFixed(1)}`);}
+{const s=mk();paint(s,red,'doe',-1,0);const g0=s.f[M].slice();s.startStroke('blend');for(let k=0;k<6;k++)for(const y of[-6,6,14])s.stroke(MX-26,MY+y,MX+26,MY+y,'blend',{...o,blend:1});let ch=0,ma=0,mb=0;for(let i=0;i<s.n;i++){if(Math.abs(g0[i]-s.f[M][i])>.05)ch++;ma+=g0[i];mb+=s.f[M][i];}T('blending moves colour',ch>300&&cov(s,u=>u>.1&&u<.25)>.12);
+ s.startStroke();for(let i=0;i<8;i++)s.stroke(MX-60,MY+10,MX-20,MY+10,'pad',o);T('remover clears only where used',cov(s,(u,p)=>p===2&&u>-.8&&u<-.4)<.15);}
+{const s=mk();s.fill('full',red,1);const m=s.measure('full',red);T('perfect application measures as perfect',m.cover>.97&&m.colorDE<1.5&&m.smear<.01&&m.style>.93,JSON.stringify({c:m.cover,de:m.colorDE,s:m.style}));}
+{const s=mk();paint(s,red,'doe',-1,1,2);const m=s.measure('full',red);T('hand application can reach a full score',m.cover>.87&&m.style>.83&&m.colorDE<3,JSON.stringify({c:+m.cover.toFixed(2),s:+m.style.toFixed(2),e:+m.even.toFixed(2),de:+m.colorDE.toFixed(2)}));}
+{let teeth=0;const s=mk(1);s.assist=false;paint(s,red,'bullet',-1,1,2);for(let i=0;i<s.n;i++)if(s.part[i]===3&&s.f[M][i]>0)teeth++;T('no lipstick on the teeth',teeth===0);}
+if(bad)process.exitCode=1;

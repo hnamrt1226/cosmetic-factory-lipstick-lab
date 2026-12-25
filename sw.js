@@ -1,0 +1,40 @@
+// Offline support: fresh files when online, the last good copy when not.
+const V='lipstick-lab-1',FILES=[
+'index.html',
+'manifest.webmanifest',
+'assets/icon-192.png',
+'assets/icon-512.png',
+'css/style.css',
+'js/audio/sfx.js',
+'js/core/color.js',
+'js/core/formula.js',
+'js/core/lips.js',
+'js/core/mixing.js',
+'js/core/orders.js',
+'js/core/scoring.js',
+'js/data/clients.js',
+'js/data/ingredients.js',
+'js/data/products.js',
+'js/data/starters.js',
+'js/data/words.js',
+'js/main.js',
+'js/render/face.js',
+'js/render/limb.js',
+'js/render/product.js',
+'js/render/steel.js',
+'js/render/surface.js',
+'js/sim/palette.js',
+'js/store/save.js',
+'js/ui/bench.js',
+'js/ui/dom.js',
+'js/ui/face-view.js',
+'js/ui/game.js',
+'js/ui/palette-view.js',
+'js/ui/screens-extra.js',
+'js/ui/screens-main.js',
+'js/ui/screens-paint.js',
+];
+self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(['./',...FILES].map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('lipstick-lab-')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
+  e.respondWith(fetch(r).then(a=>{if(a.ok){const c=a.clone();e.waitUntil(caches.open(V).then(k=>k.put(r,c)));}return a;}).catch(async()=>await caches.match(r,{ignoreSearch:true})||(r.mode==='navigate'?caches.match('./'):Response.error())));});

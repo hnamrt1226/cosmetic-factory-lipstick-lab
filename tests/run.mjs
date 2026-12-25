@@ -1,0 +1,6 @@
+// Runs every suite, a few at a time.
+import{spawn}from'node:child_process';import{fileURLToPath}from'node:url';
+const jobs=[['logic.mjs'],['makeup.mjs'],...['1','2','3','4','5','6,7','8'].map(n=>['palette.mjs',n])];let bad=0;
+const run=([f,...a])=>new Promise(r=>{let o='';const p=spawn(process.execPath,[fileURLToPath(new URL(f,import.meta.url)),...a]);p.stdout.on('data',d=>o+=d);p.stderr.on('data',d=>o+=d);p.on('close',c=>{if(c)bad++;console.log(`--- ${f} ${a}\n${o}`);r();});});
+await Promise.all([0,1,2,3].map(async()=>{while(jobs.length)await run(jobs.shift());}));
+console.log(bad?`${bad} suite(s) failed`:'all suites passed');process.exitCode=bad?1:0;
