@@ -75,7 +75,7 @@ export class FaceView{
     else{const s='#F2D2C2',g=x.createLinearGradient(-9,0,9,0);g.addColorStop(0,'#D9A894');g.addColorStop(.4,s);g.addColorStop(1,'#D9A894');x.fillStyle=g;x.beginPath();x.roundRect(-9,-74,18,80,9);x.fill();x.shadowColor='transparent';x.fillStyle='#F7C9CC';x.beginPath();x.roundRect(-5.500,-14,11,15,5);x.fill();}
     x.restore();}
   /** Clean picture without cursors, for the result page, albums and downloads. */
-  shot(w,h,view='face',o={}){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),cam=view==='lips'?{x:MX,y:MY+4,z:Math.min(w/190,h/110)}:view==='close'?{x:400,y:600,z:Math.max(w/330,h/400)}:o.poster?{...cover(this.P,w,h),y:MY}:cover(this.P,w,h);this.scene(x,w,h,cam,o.bare?this.S.bareCanvas():(o.S||this.S).render(),false);lightOver(x,w,h,o.light||this.light);return c;}
+  shot(w,h,view='face',o={}){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),cam=view==='lips'?{x:MX,y:MY+4,z:Math.min(w/190,h/110)}:view==='close'?{x:400,y:600,z:Math.max(w/330,h/400)}:view==='whole'?{x:this.P.x+this.P.w/2,y:this.P.y+this.P.h/2,z:Math.min(w/this.P.w,h/this.P.h)*.95}:o.poster?{...cover(this.P,w,h),y:MY}:cover(this.P,w,h);this.scene(x,w,h,cam,o.bare?this.S.bareCanvas():(o.S||this.S).render(),view==='whole');lightOver(x,w,h,o.light||this.light);return c;}
 }
 /** Small stand-alone picture of a client wearing a product. */
 const surf=new Map();
