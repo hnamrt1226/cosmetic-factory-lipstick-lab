@@ -54,15 +54,14 @@ export function mix(parts){const K=new Float64Array(N);let S=0;
   for(const p of parts){for(let i=0;i<N;i++)K[i]+=p.K[i]*p.f;S+=p.s*p.f;}return{K,S};}
 export function filmLin(m,x,substrateLin){const Rg=linToSpec(substrateLin),R=new Float64Array(N);
   for(let i=0;i<N;i++)R[i]=film(m.K[i]*x,m.S*x,Rg[i]);return specToLin(R).map(v=>clamp(v));}
-/** Three-band equivalent of a spectral mixture. Exact for the infinitely thick colour and
- *  for one coat over the given substrate, so pixel shaders agree with the spectral engine. */
-export function toBands(m,coat,sub=[.45,.2,.19]){
-  const R=new Float64Array(N);for(let i=0;i<N;i++)R[i]=rInf(m.K[i]/Math.max(m.S,1e-5));
-  const inf=specToLin(R).map(v=>clamp(v,.0012,.985)),one=filmLin(m,coat,sub),K=[],S=[];
-  for(let c=0;c<3;c++){const ks=ksOf(inf[c]);let lo=1e-6,hi=400;const up=inf[c]>sub[c];
-    if(Math.abs(inf[c]-sub[c])<.004){const s=m.S*coat;S.push(s);K.push(s*ks);continue;}
-    const t=clamp(one[c],Math.min(inf[c],sub[c])+1e-5,Math.max(inf[c],sub[c])-1e-5);
-    for(let i=0;i<44;i++){const s=Math.sqrt(lo*hi),r=film(s*ks,s,sub[c]);if((r<t)===up)lo=s;else hi=s;}
-    const s=Math.sqrt(lo*hi);S.push(s);K.push(s*ks);}
-  return{K,S};}
+/** How a formula covers, for every place where it is worn or swiped.
+ *  The film has one colour, the reference colour of the formula, and one strength: how much of what lies below it hides per coat.
+ *  Reflectance goes straight from the bare surface to the reference colour, the same in red, green and blue. (Solving each band
+ *  as a thin film instead let blue die long before red came up, which turned a bright peach into bronze on brown lips.)
+ *  K is the subtractive absorption of the reference colour, so two products worn on top of each other still mix like pigment. */
+export function toBands(ref,cover){const S=-Math.log(1-clamp(cover,.02,.985));return{K:ref.map(v=>ksOf(clamp(v,.0012,.985))*S),S};}
+/** One colour band of such a film over a surface of reflectance g. */
+export const over=(K,S,g)=>{if(S<1e-6)return g;const q=K/S;return g+(1+q-Math.sqrt(q*q+2*q)-g)*(1-Math.exp(-S));};
+/** Share of the bare lip one full coat hides: `coverage` 0–100 as shown to the player. Even a sheer tint is recognisable. */
+export const coatCover=c=>.16+.82*Math.pow(clamp(c/100),.62);
 export const labOf=linToLab;

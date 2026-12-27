@@ -2,7 +2,7 @@
 // f = {form, parts:{ingredientId: mass}}  (mass in "phần"; 1 drop = 0.1)
 import{ING,BASES,PAIRS}from'../data/ingredients.js';
 import{FORM,LIMITS}from'../data/products.js';
-import{optics,mix,filmLin,toBands}from'./mixing.js';
+import{optics,mix,filmLin,toBands,coatCover}from'./mixing.js';
 import{clamp,linToLab,linToHex,hexToLin}from'./color.js';
 export const FILM=.2,BULK=5,DROP=.1,CUP_MAX=40;
 export const newFormula=(form='liquid',parts={})=>({form,parts:{...parts}});
@@ -22,7 +22,7 @@ const pigLoad=r=>{let s=0;for(const i in r)if(ING[i].kind==='pigment')s+=r[i]*(I
 export const pigFrac=f=>pigLoad(fracs(f));
 /** Base proportions among bases only: [[id, fraction]...] sorted. */
 export function baseShare(f){const b=BASES.filter(x=>f.parts[x.id]>1e-6).map(x=>[x.id,f.parts[x.id]]),t=b.reduce((a,x)=>a+x[1],0)||1;return b.map(([i,v])=>[i,v/t]).sort((a,b)=>b[1]-a[1]);}
-const REF_LIP=[.42,.19,.175],Y=v=>.2126*v[0]+.7152*v[1]+.0722*v[2];
+const Y=v=>.2126*v[0]+.7152*v[1]+.0722*v[2];
 const memo=new Map();
 export function analyse(f){
   const r=fracs(f),key=Object.keys(r).sort().map(k=>k+r[k].toFixed(7)).join('|')+JSON.stringify(f.override||0);
@@ -44,8 +44,8 @@ export function analyse(f){
   coat=(coat||.7)*FILM;
   const W=filmLin(m,coat,[.8,.8,.8]),K=filmLin(m,coat,[.03,.03,.03]),raw=clamp(100*(1-(Y(W)-Y(K))/.77),0,100);
   p.coverage=raw;Object.assign(p,f.override||{});
-  const bulk=filmLin(m,BULK,[.86,.84,.84]),bands=toBands(m,coat,REF_LIP);
-  if(f.override?.coverage!=null){const k=Math.log(1-clamp(p.coverage,2,98.5)/100)/Math.log(1-clamp(raw,4,99)/100);for(const q of[bands.K,bands.S])for(let c=0;c<3;c++)q[c]*=k;}
+  // The reference colour: worked out here once, bases included, and used by every screen. Nothing downstream adds base, white or tint again.
+  const bulk=filmLin(m,BULK,[.86,.84,.84]),bands=toBands(bulk,coatCover(p.coverage));
   const o={props:p,look,coat,m,bulk,bulkHex:linToHex(bulk),bulkLab:linToLab(bulk),bands,pig,share,
     glitter:gw?gl.map(v=>v/gw):[1,1,1],size:gw?size/gw:.4,multi:gw?multi/gw:0,app:profile(p,look)};
   if(memo.size>600)memo.clear();memo.set(key,o);return o;}
@@ -53,9 +53,8 @@ export function analyse(f){
 function profile(p,l){const s=k=>p[k]/100;return{
   flow:.3+.22*s('visc')+.05*s('spread'),max:1.8+1.1*(1-s('coverage')),edge:clamp(.18+.75*s('blur')+.35*(1-s('visc'))*.6),creep:l.creep*(1-s('visc')*.6),
   smudge:clamp(.2+.75*s('spread')),hold:clamp(.02+.95*s('stain')),dry:2+26*s('gloss')**2*(1-s('stain')*.8),grain:clamp(l.grain*.8*(1-s('gloss')))};}
-export const productLin=f=>filmLin(analyse(f).m,3.2,[.8,.79,.8]);
-export const tipLin=f=>filmLin(analyse(f).m,1.1,[.93,.9,.9]); // colour on the applicator
-export const swatchLin=(f,skin,coats=1)=>filmLin(analyse(f).m,analyse(f).coat*coats,skin);
+/** The reference colour of a formula in linear light: the plate, the paper, the jar, the lips and the score all start from it. */
+export const refLin=f=>analyse(f).bulk;
 // ---- compatibility: ok / cond / no ----
 export function compat(form,id){const F=FORM[form],s=F.bases[id]||'ok';return{s,vi:s==='no'?F.noVi:s==='cond'?F.condVi:'',en:s==='no'?F.noEn:s==='cond'?F.condEn:''};}
 export function validate(f){const issues=[],r=fracs(f),t=total(f);

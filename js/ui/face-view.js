@@ -1,7 +1,7 @@
 // Manual makeup canvas: camera, pointer painting, comparison, lighting. Also reused for swatch surfaces.
 import{lipSurface,portrait,cover,drawFace,ZONE}from'../render/photo.js';
 import{LIGHTS,TOOLS,Surface,paintOf}from'../render/surface.js';
-import{analyse,tipLin}from'../core/formula.js';import{linToHex,clamp,lerp}from'../core/color.js';import{sfx,buzz}from'../audio/sfx.js';import{loop}from'./dom.js';import{MX,MY}from'../core/lips.js';
+import{refLin}from'../core/formula.js';import{linToHex,clamp,lerp}from'../core/color.js';import{sfx,buzz}from'../audio/sfx.js';import{loop}from'./dom.js';import{MX,MY}from'../core/lips.js';
 export const paintFor=p=>{const q=paintOf(p.f);if(p.streaks)q.streaks=p.streaks.map(paintOf);return q;};
 export function backdrop(x,w,h){const g=x.createRadialGradient(w*.5,h*.40,h*.05,w*.5,h*.5,Math.max(w,h)*.78);g.addColorStop(0,'#FFFDFC');g.addColorStop(.5,'#FBE8EC');g.addColorStop(1,'#EBC6D1');x.fillStyle=g;x.fillRect(0,0,w,h);}
 export function lightOver(x,w,h,id){const l=LIGHTS[id]||LIGHTS.day,m=Math.max(...l.t);if(l.t.some(v=>v/m<.995)){x.save();x.globalCompositeOperation='multiply';x.fillStyle=`rgb(${l.t.map(v=>Math.round(255*Math.pow(v/m,1/2.200))).join()})`;x.fillRect(0,0,w,h);x.restore();}
@@ -16,9 +16,9 @@ export class FaceView{
   destroy(){this.alive=false;this.stop();this.ro.disconnect();sfx.quiet();this.cv.remove();}
   setClient(c,S){this.client=c;this.flat=false;this.P=portrait(c);this.S=S||lipSurface(c);this.bare=null;this.prev=null;setLight(this.S,this.light);this.redraw=true;this.cv.setAttribute('aria-label',c.name);}
   setSurface(S,uw=520,uh=360){this.flat=true;this.S=S;this.uw=uw;this.uh=uh;this.bare=null;setLight(S,this.light);if(this.w)this.view('close',true);this.redraw=true;}
-  setProduct(p){this.product=p;this.paint=p?paintFor(p):null;if(this.flat&&this.paint&&this.k!==1)for(const q of[this.paint,...(this.paint.streaks||[])]){q.K=q.K.map(v=>v*1.5);q.S=q.S.map(v=>v*1.5);}this.hex=p?linToHex(tipLin(p.f)):'#D98C8E';}
+  setProduct(p){this.product=p;this.paint=p?paintFor(p):null;if(this.flat&&this.paint&&this.k!==1)for(const q of[this.paint,...(this.paint.streaks||[])]){q.K=q.K.map(v=>v*1.5);q.S*=1.5;}this.hex=p?linToHex(refLin(p.f)):'#D98C8E';}
   fit(){const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;const d=this.dpr=Math.min(2,devicePixelRatio||1);const first=!this.w;this.w=w;this.h=h;this.cv.width=w*d;this.cv.height=h*d;if(first||this.mode)this.view(this.mode||'close',true);this.redraw=true;}
-  view(m,now){this.mode=m;const W=this.w||400,H=(this.h||600)-this.pad.t-this.pad.b,cy=(this.pad.t-this.pad.b)/2;let z,x,y;if(this.flat){z=Math.min(W/this.uw,H/this.uh)*.97;x=this.uw/2;y=this.uh/2;if(this.uw===520&&H>W){z*=1.36;x=192;}}else if(m==='close'){const R=W<600?66:0;z=Math.min((W-R)/170,H/150);x=MX+R/2/z;y=MY+4;}else{const P=this.P;z=Math.min(W/P.w,H/P.h)*.96;x=P.x+P.w/2;y=P.y+P.h/2;}
+  view(m,now){this.mode=m;const W=this.w||400,H=(this.h||600)-this.pad.t-this.pad.b,cy=(this.pad.t-this.pad.b)/2;let z,x,y;if(this.flat){z=Math.min(W/this.uw,H/this.uh)*.97;x=this.uw/2;y=this.uh/2;if(this.uw===520&&H>W){z*=1.36;x=192;}}else if(m==='close'){z=Math.min(W/182,H/150);x=MX;y=MY+4;}else{const P=this.P;z=Math.min(W/P.w,H/P.h)*.96;x=P.x+P.w/2;y=P.y+P.h/2;}
     this.to={x,y:y-cy/z,z};this.zmin=Math.min(z,this.flat?Math.min(W/this.uw,H/this.uh):Math.min(W/this.P.w,H/this.P.h))*.9;this.zmax=this.flat?z*5:Math.max(z,W/205,H/150)*3.500;if(now||!this.cam)this.cam={...this.to};this.redraw=true;}
   zoomAt(f,px,py){const c=this.cam,z=clamp(c.z*f,this.zmin,this.zmax),a=this.unit(px,py,1);this.mode=null;c.z=z;const X=this.mirror?this.w-px:px;c.x=a[0]-(X-this.w/2)/z;c.y=a[1]-(py-this.h/2)/z;this.to={...c};this.redraw=true;}
   unit(px,py){const c=this.cam,X=this.mirror?this.w-px:px;return[(X-this.w/2)/c.z+c.x,(py-this.h/2)/c.z+c.y];}
@@ -37,7 +37,7 @@ export class FaceView{
     c.addEventListener('wheel',e=>{e.preventDefault();this.zoomAt(Math.exp(-e.deltaY*.0015),...this.local(e));},{passive:false});c.addEventListener('contextmenu',e=>e.preventDefault());}
   /** Paints what the hand did since the last frame. Fast mice report many tiny steps; they are joined up to one brush
    *  spacing, so the work and the amount of product depend on the distance only, not on the mouse. */
-  paintQ(end){const q=this.q;if(!q?.length)return;this.q=[];const T=TOOLS[this.tool],o=this.qo,min=Math.max(.35,T.r*o.size*(T.erase||T.blur?.3:.2));let far=0;for(let i=0;i<q.length;i++){const u=q[i],L=Math.hypot(u[0]-this.last[0],u[1]-this.last[1]);if(L<min&&!(end&&i===q.length-1&&L>.12)){if(i===q.length-1&&!end)this.q=[u];continue;}this.S.stroke(...this.last,...u,this.tool,o,this.paint);this.last=u;far+=L;}
+  paintQ(end){const q=this.q;if(!q?.length)return;this.q=[];const T=TOOLS[this.tool],o=this.qo,min=Math.max(.35,T.r*o.size*(T.erase||T.blur?.3:.26));let far=0;for(let i=0;i<q.length;i++){const u=q[i],L=Math.hypot(u[0]-this.last[0],u[1]-this.last[1]);if(L<min&&!(end&&i===q.length-1&&L>.12)){if(i===q.length-1&&!end)this.q=[u];continue;}this.S.stroke(...this.last,...u,this.tool,o,this.paint);this.last=u;far+=L;}
     if(far){this.redraw=true;sfx.rub(this.tool==='pad'||this.tool==='swab'?'cream':'lip',clamp(far*this.cam.z/16)*.9,.8+clamp(far/8)*.4);this.qt=performance.now()+90;}}
   shift(dx,dy){this.mode=null;const c=this.cam;c.x-=(this.mirror?-dx:dx)/c.z;c.y-=dy/c.z;if(!this.flat){const P=this.P;c.x=clamp(c.x,P.x,P.x+P.w);c.y=clamp(c.y,P.y,P.y+P.h);}else{c.x=clamp(c.x,0,this.uw);c.y=clamp(c.y,0,this.uh);}this.to={...c};this.redraw=true;}
   setLight(id){this.light=id;setLight(this.S,id);if(this.auto)setLight(this.auto,id);this.bare=null;this.redraw=true;}
@@ -46,7 +46,7 @@ export class FaceView{
   /** The rim style changed: same paint, drawn again. */
   edge(){for(const S of[this.S,this.auto])if(S)S.dirty=[0,0,S.W-1,S.H-1];this.redraw=true;}
   undo(){const r=this.S.undo();this.redraw=true;this.on.change?.();return r;}redo(){const r=this.S.redo();this.redraw=true;this.on.change?.();return r;}clear(){this.S.clear();this.redraw=true;this.on.change?.();}
-  frame(t){if(!this.w||!this.cam)return;if(this.qt&&t>this.qt&&this.drawing){sfx.quiet();this.qt=0;}if(this.drawing)this.paintQ();const S=this.S;if(!this.drawing&&S.tick())this.redraw=true;if(!this.drawing&&t-(this.dt||0)>180){this.dt=t;if(S.dry(.8))this.redraw=true;}
+  frame(t){if(!this.w||!this.cam)return;if(this.qt&&t>this.qt&&this.drawing){sfx.quiet();this.qt=0;}if(this.drawing)this.paintQ();const S=this.S;if(!this.drawing&&S.tick())this.redraw=true;if(!this.drawing&&t-(this.dt||0)>240){this.dt=t;if(S.dry(.4))this.redraw=true;}
     const c=this.cam,g=this.to;if(Math.abs(c.z-g.z)>g.z*.002||Math.abs(c.x-g.x)>.1||Math.abs(c.y-g.y)>.1){for(const k of['x','y','z'])c[k]=lerp(c[k],g[k],.2);this.redraw=true;}
     if(!this.redraw&&!S.dirty)return;this.redraw=false;this.draw();}
   /** Everything behind the lipstick (photo, card, soft shadow) is drawn once per camera position and then reused. */

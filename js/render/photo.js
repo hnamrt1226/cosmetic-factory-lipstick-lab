@@ -50,6 +50,8 @@ export function photoField(c,px,scale){const W=Math.round(ZONE.w*scale),H=Math.r
     for(let q=0;q<3;q++){const c0=Math.max(.0015,lin[px[k*4+q]]-hi[k]);g.alb[k*3+q]=clamp(c0/li,0,.96);g.light[k*3+q]=c0/g.alb[k*3+q];}
     g.wr[k]=clamp((det-1)*2.4,-.6,.6)+(vnoise(g.U[k]*hw*.9+(g.part[k]===2?40:0),g.V[k]*1.8)-.5)*.35;
     const gx=clamp((z[k+1]-z[k-1])*.5*scale,-2.4,2.4),gy=clamp((z[k+W]-z[k-W])*.5*scale,-2.4,2.4),il=1/Math.sqrt((gx*gx+gy*gy)*.72+1);g.nx[k]=-gx*.85*il;g.ny[k]=-gy*.85*il;}
+  // shape and shadow only: the light is levelled so that its average over the lips is one. A film then shows its own colour, not a darker one.
+  {let s=0,m=0;for(let k=0;k<n;k++)if(core[k]&&g.alb[k*3+1]>0){s+=g.light[k*3+1];m++;}const q=m?s/m:1;for(let k=0;k<n;k++)if(g.mask[k]>0)for(let c=0;c<3;c++){const v=Math.min(.96,g.alb[k*3+c]*q),l=g.alb[k*3+c]*g.light[k*3+c];g.alb[k*3+c]=v;g.light[k*3+c]=v>0?l/v:0;}}
   // the lip surface simply carries on through the soft fringe, so the shine never breaks along the outline
   {const ok=core.slice(),get=[g.nx,g.ny,g.wr];for(let k=W;k<n-W;k++)if(core[k]&&!(core[k-1]&&core[k+1]&&core[k-W]&&core[k+W]))ok[k]=0;
     for(let t=0;t<R+3;t++){const add=[];for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i;if(ok[k]||g.mask[k]<=0)continue;let c=0;const s=[0,0,0];for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const q=k+b*W+a;if(ok[q]){c++;for(let z=0;z<3;z++)s[z]+=get[z][q];}}if(c)add.push(k,s[0]/c,s[1]/c,s[2]/c);}

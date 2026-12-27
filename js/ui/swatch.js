@@ -12,7 +12,7 @@ export function marks(o,tgt,f){if(memo.has(f)&&memo.get(f).o===(o||tgt))return m
 /** What may be shown of the wish: never more than the client gave away. */
 function wish(o,tgt){if(tgt){const l=hexToLin(tgt.hex);return{p:[plainPaint(l)],lin:l,hex:tgt.hex};}if(!o)return null;if(o.hidden)return{ask:L('Khách giữ bí mật','The client keeps it secret')};
   const c=o.color,a=analyse(o.recipe),fx=o.effect?{sh:a.props.shimmer/100,mt:a.props.metal/100,gc:a.glitter,sz:a.size}:{};if(!c)return o.tex||o.effect?{p:[o.tex?bodyPaint(o.recipe):plainPaint(hexToLin('#C79A90'),fx)],note:L('Chỉ xem chất, màu tùy bạn','Texture only, any colour')}:null;
-  if(c.show==='words')return{ask:L('Khách chỉ tả bằng lời','Described in words only')};if(c.hexes)return{p:c.hexes.map(x=>plainPaint(hexToLin(x))),note:L(c.name)};return{p:[o.tex?swipePaint(o.recipe):plainPaint([...a.bulk],fx)],lin:[...a.bulk],hex:c.hex};}
+  if(c.show==='words')return{ask:L('Khách chỉ tả bằng lời','Described in words only')};if(c.hexes)return{p:c.hexes.map(x=>plainPaint(hexToLin(x))),note:L(c.name)};const lin=hexToLin(c.hex);return{p:[o.tex?bodyPaint(o.recipe,c.hex):plainPaint(lin,fx)],lin,hex:c.hex};}
 const LET=['A','B','C'];
 export function studio(o,tgt,io){const s=G.s,w=wish(o,tgt);let tab=o?.applied?'lips':'paper',split=false,div=.5,brush=null,style=o?.style||'full',skin=G.skinTone??1,act=s.samples.find(x=>x.k===G.actK)||s.samples.at(-1)||null,sv=null,rows=0,open=false,dead=false,stale=false,told=false;
   const log=G.paper||(G.paper=[]);

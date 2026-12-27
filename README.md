@@ -10,8 +10,10 @@ Game pha son chơi ngay trên trình duyệt: trộn màu và chất son trên �
 2. Mỗi lần chạm thêm 2 g chất son hoặc 0,5 g màu; hiệu ứng và son có sẵn là 1 g. Cũng có thể kéo nó thả vào chỗ bạn muốn trên đĩa. Nhấn giữ để xem công dụng.
 3. Kéo dao qua lại để trộn. Nút ½ Chia đôi bỏ đi đúng một nửa hỗn hợp, bấm bao nhiêu lần cũng được, để lấy lượng nhỏ hơn. Bỏ hết để pha lại từ đầu; bấm Hoàn tác nếu lỡ tay.
 4. Dùng Cọ thử chấm vào đĩa rồi quẹt lên giấy cạnh vệt màu của khách, hoặc bấm Quẹt nhanh. Có thể thử trên giấy, trên da hoặc trên môi, và giữ lại ba mẫu gần nhất để so.
-5. Chọn đống son ưng ý, đóng thành son thỏi, son lỏng hoặc son hũ.
-6. Tự tô bằng 8 dụng cụ rồi giao khách. Chọn kiểu viền môi Rõ, Tự nhiên, Tán mờ hoặc Loang và kéo thanh Độ mềm viền; viền chỉ là cách hiển thị, không ảnh hưởng điểm.
+5. Bấm Xong là tô ngay lên môi khách bằng bốn dụng cụ: Cọ, Thỏi, Tán, Bông tẩy trang. Nút Thêm có so sánh trước sau, ánh sáng, vùng tô, viền môi và chụp ảnh.
+6. Giao khách. Nếu thích, đổi vỏ, dạng son và tên ở nút Vỏ son.
+
+Chín phần mười khách muốn màu son thường gặp và chỉ nói một câu; một phần mười muốn màu lạ, kèm chuyện riêng. Đơn nào cũng có tên màu và mã màu. Mã được bốc ngẫu nhiên trong một dải quanh màu đó, và luôn pha được từ khay.
 
 Trên điện thoại, một ngón điều khiển dụng cụ, hai ngón để phóng to và di chuyển. Màn hình dọc có bố cục riêng: bảng inox chiếm gần hết chỗ, nút góc trên bảng mở chế độ trộn toàn màn hình, nhấn giữ một viên màu hay dụng cụ để xem tên.
 
@@ -28,6 +30,10 @@ Mọi thứ được lưu trong trình duyệt. Ảnh dùng để lấy màu ch�
 ## Chân dung khách
 
 20 chân dung nằm trong `assets/lipstudio`: `faces` là ảnh gốc, `masks` là vùng môi, `customers.json` giữ đường viền môi riêng của từng người. Trong game, vùng tô được dựng từ `lipPath` nên phóng to vẫn sắc: phủ kín tới hết đường viền, chỉ mềm dần một đoạn ngắn ra ngoài. Ảnh gốc không bị sửa. `js/render/photo.js` tách ánh sáng và vân môi từ ảnh để vẽ lớp son ở canvas riêng.
+
+## Màu
+
+Mỗi công thức có đúng một màu chuẩn, tính một lần trong `js/core/formula.js`. Đĩa, giấy thử, vỏ son, môi, ảnh thành phẩm và điểm số đều lấy từ đó. Trên môi, lớp son chỉ che dần màu môi thật theo độ che phủ; ánh sáng và độ bóng được cộng riêng và luôn trung tính. Thêm `?calib` vào địa chỉ để mở bảng so mười màu mẫu qua từng khâu, `node tests/color.mjs all` in cùng phép so đó ra số.
 
 ## Đồ họa
 

@@ -31,31 +31,31 @@ P('green','Xanh Lá','Green','#2F8F4E',10,'Khử đỏ','Cancels red')];
 // The list above is kept only so that lipsticks saved by earlier versions still look the same. It is never offered.
 const Q=(id,vi,en,hex,s,tvi,ten)=>({...P(id,vi,en,hex,s,tvi,ten),paste:true,load:.07,p:{gloss:36,visc:56}});
 /** The nine colours of the tray: soft pastes, half a gram per tap. Every other shade has to be mixed.
- *  s = tinting strength of a gram. White is strong and opaque; black, blue and the reds are held back so that one gram steers a normal mix without ruining it. */
+ *  s = tinting strength of a gram. White and yellow cover, the dark ones are held back so that a gram steers a normal mix without ruining it; magenta, blue and cyan are strong enough to stay clean when they meet. */
 export const PURE=[
-Q('c_white','Trắng','White','#FFFFFF',20,'Làm sáng và đục màu','Lightens, more opaque'),
-Q('c_black','Đen','Black','#121212',.1,'Làm tối và trầm màu','Darkens and mutes'),
-Q('c_red','Đỏ','Red','#E00A26',1.6,'Đỏ tươi thuần','Bright pure red'),
-Q('c_yellow','Vàng','Yellow','#FFDB00',14,'Kéo về cam hoặc xanh lá','Leads to orange or green'),
-Q('c_blue','Xanh dương','Blue','#2541D9',.8,'Làm lạnh, kéo về tím','Cools, leads to purple'),
-Q('c_magenta','Magenta','Magenta','#E50083',1.2,'Hồng tím lạnh','Cool pink-purple'),
-Q('c_cyan','Cyan','Cyan','#00BBD4',6,'Lạnh và trong, bớt cam','Cool, cancels orange'),
-Q('c_green','Xanh lá','Green','#259447',2.2,'Bớt đỏ, trầm màu','Cancels red'),
-Q('c_brown','Nâu','Brown','#77432A',2,'Ngả màu đất, bớt rực','Earthy, less vivid')];
+Q('c_white','Trắng','White','#FFFFFF',15,'Làm sáng và đục màu','Lightens, more opaque'),
+Q('c_black','Đen','Black','#121212',.15,'Làm tối và trầm màu','Darkens and mutes'),
+Q('c_red','Đỏ','Red','#E00A26',2.2,'Đỏ tươi thuần','Bright pure red'),
+Q('c_yellow','Vàng','Yellow','#FFDB00',13,'Kéo về cam hoặc xanh lá','Leads to orange or green'),
+Q('c_blue','Xanh dương','Blue','#2541D9',1.6,'Làm lạnh, kéo về tím','Cools, leads to purple'),
+Q('c_magenta','Magenta','Magenta','#E50083',2.7,'Hồng tím lạnh','Cool pink-purple'),
+Q('c_cyan','Cyan','Cyan','#00BBD4',8,'Lạnh và trong, bớt cam','Cool, cancels orange'),
+Q('c_green','Xanh lá','Green','#259447',3,'Bớt đỏ, trầm màu','Cancels red'),
+Q('c_brown','Nâu','Brown','#7A3F2C',1.8,'Ngả màu đất, bớt rực','Earthy, less vivid')];
 // ---- 14 lip bases + 2 helpers. Only the six in CORE are offered; the rest keep old saved lipsticks working. p = internal properties 0-100, coat = natural film thickness,
 // look = how it moves and looks in the cup. Colour stays near-clear: optics do the talking.
 const B=(id,vi,en,adj,noun,hex,s,coat,p,look,tvi,ten,o={})=>({id,kind:'base',vi,en,adj,noun,hex,s,coat,p:{gloss:p[0],visc:p[1],soft:p[2],blur:p[3],stain:p[4],spread:p[5],milk:p[6],firm:p[7]},look:{elastic:look[0],foam:look[1],grain:look[2],creep:look[3]},tipVi:tvi,tipEn:ten,dark:.5,...o});
 export const BASES=[
-B('matte','Lì','Matte','Soft Matte','Matte','#F2E9E4',1.1,1.1,[6,72,40,42,40,42,20,70],[0,0,.75,0],'Lì, đục, che phủ cao','Flat, opaque',{form:'jar'}),
+B('matte','Lì','Matte','Soft Matte','Matte','#F2E9E4',.6,1.1,[6,72,40,42,40,42,20,70],[0,0,.75,0],'Lì, đục, che phủ cao','Flat, opaque',{form:'jar'}),
 B('velvet','Nhung','Velvet','Velvet','Velvet','#F4E6E5',.9,1,[18,60,72,82,42,72,15,32],[0,.1,.35,.05],'Mềm mịn, dễ tán','Soft and blendable',{form:'tube'}),
-B('creamy','Kem','Creamy','Creamy','Cream','#F7EEE8',.8,.95,[44,54,78,34,28,80,25,40],[0,0,.05,.12],'Kem mượt, bóng nhẹ','Smooth, light sheen',{form:'tube'}),
+B('creamy','Kem','Creamy','Creamy','Cream','#F7EEE8',.4,.95,[44,54,78,34,28,80,25,40],[0,0,.05,.12],'Kem mượt, bóng nhẹ','Smooth, light sheen',{form:'tube'}),
 B('mousse','Mousse','Mousse','Airy','Mousse','#F8ECEB',.6,.9,[14,42,88,74,40,78,20,10],[.12,1,.12,.1],'Xốp nhẹ, mờ','Airy and blurry',{form:'jar'}),
 B('water','Nước','Water','Watery','Water Tint','#F1F4F8',.02,.4,[36,4,50,30,88,88,0,0],[0,0,0,1],'Lỏng, trong, ngậm màu','Thin, clear, stains',{form:'drop'}),
 B('gel','Gel','Gel','Gel','Gel Tint','#F3F2F6',.03,.65,[64,44,66,18,52,70,0,6],[.35,0,0,.35],'Trong, sánh, có chiều sâu','Clear with depth',{form:'tube'}),
 B('jelly','Thạch','Jelly','Jelly','Jelly','#F7EDF1',.025,.58,[74,58,60,14,60,62,2,18],[1,0,0,.25],'Trong như thạch, căng mọng','Bouncy, plump',{form:'jar'}),
 B('gloss','Bóng','Gloss','Glow','Gloss','#F7F3F4',.015,.62,[96,50,60,5,8,62,0,4],[.1,0,0,.35],'Bóng ướt, phản sáng mạnh','Wet shine',{form:'tube'}),
 B('oil','Dầu','Oil','Oil','Lip Oil','#F8EBCB',.012,.45,[86,16,80,8,10,96,0,0],[0,0,0,.75],'Trong, trơn, bóng dầu','Clear and slippery',{form:'drop'}),
-B('milky','Sữa','Milky','Milky','Milk','#FCF5F2',3.2,.85,[52,34,74,40,24,76,96,6],[0,0,0,.3],'Trắng sữa, màu pastel','Milky, pastel',{form:'drop'}),
+B('milky','Sữa','Milky','Milky','Milk','#FCF5F2',2.2,.85,[52,34,74,40,24,76,96,6],[0,0,0,.3],'Trắng sữa, màu pastel','Milky, pastel',{form:'drop'}),
 B('balm','Sáp dưỡng','Balm','Balmy','Balm','#F6EEDD',.12,.8,[62,70,76,22,12,82,5,56],[0,0,.08,0],'Sáp mềm, bóng tự nhiên','Soft wax, natural shine',{form:'jar'}),
 B('butter','Bơ','Butter','Buttery','Butter','#F8EBCF',.4,.9,[50,62,92,40,18,92,12,43],[0,0,.04,.05],'Mềm tan, mượt','Melting and smooth',{form:'jar'}),
 B('mud','Bùn','Mud','Muddy','Mud','#EBDDD5',1.3,1.15,[4,88,62,92,48,56,22,36],[0,.1,1,0],'Đặc, lì, bột mịn','Dense, powdery',{form:'jar'}),

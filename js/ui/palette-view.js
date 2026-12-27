@@ -1,6 +1,6 @@
 // Interactive steel plate: camera, tools, spatula, and hand-off of sampled material.
 import{SteelRenderer}from'../render/steel.js';import{Steel2D}from'../render/steel2d.js';import{Palette}from'../sim/palette.js';
-import{analyse,tipLin}from'../core/formula.js';
+import{analyse,refLin}from'../core/formula.js';
 import{linToHex,clamp,lerp}from'../core/color.js';
 import{ING}from'../data/ingredients.js';
 import{sfx,buzz}from'../audio/sfx.js';import{loop}from'./dom.js';
@@ -41,7 +41,7 @@ export class PaletteView{
     else if(this.tool==='cut'){P.begin('cut');this.k.on=true;}
     else if(this.tool==='wipe'){P.begin('wipe');P.wipe(...c,this.width*.55,.55);sfx.wipe();}
     else if(this.tool==='scoop'){if(P.bladeMass<8){P.begin('scoop');const q=P.scoop(...c,this.width*.42,this.size==='l'?3:this.size==='m'?1.2:.4);this.scooped=q>.004;if(q>.004){sfx.plop();buzz(8);}else P.undoS.pop();}else{P.begin('drop');P.drop(...c,1);sfx.plop();buzz(8);this.scooped=false;}}
-    else if(this.tool==='dip'){this.carry=true;const f=P.sample(...c,6);if(f){sfx.rub('cream',.5);setTimeout(()=>sfx.quiet(),120);buzz(6);this.fx.push({t:0,x:c[0],y:c[1],c:linToHex(tipLin(f))});this.on.pick?.(f,c);}else{sfx.no();this.on.empty?.();}this.on_=false;}
+    else if(this.tool==='dip'){this.carry=true;const f=P.sample(...c,6);if(f){sfx.rub('cream',.5);setTimeout(()=>sfx.quiet(),120);buzz(6);this.fx.push({t:0,x:c[0],y:c[1],c:linToHex(refLin(f))});this.on.pick?.(f,c);}else{sfx.no();this.on.empty?.();}this.on_=false;}
     else if(this.tool==='select'){const h=P.heap(...c);this.sel=h;this.on.select?.(h);if(h){sfx.click();this.outline(h);}else sfx.no();this.on_=false;}}
   /** Puts exactly one portion on the plate: at the given cell, or beside / on top of the heap in use. */
   put(a,c,from){const P=this.pal;P.finish();const q=c||P.spot(...(from||[P.W/2,P.H/2]),a.mass,a.on),x=clamp(q[0],16,P.W-17),y=clamp(q[1],16,P.H-17);P.begin('add');P.place(x,y,a.parts,a.mass,a.shape);({drop:sfx.drop,powder:sfx.powder,sprinkle:sfx.powder,tube:sfx.squeeze}[a.shape]||sfx.plop)();buzz(6);this.fx.push({t:0,x,y,c:'#fff',n:a.n});this.redraw=true;return[x,y];}

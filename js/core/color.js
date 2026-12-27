@@ -13,6 +13,7 @@ export function linToXyz([r,g,b]){return[.4124564*r+.3575761*g+.1804375*b,.21267
 export function xyzToLin([x,y,z]){return[3.2404542*x-1.5371385*y-.4985314*z,-.969266*x+1.8760108*y+.041556*z,.0556434*x-.2040259*y+1.0572252*z];}
 const WX=.9504700,WZ=1.0888300,f=t=>t>.008856452?Math.cbrt(t):7.787037*t+16/116;
 export function linToLab(l){const[x,y,z]=linToXyz(l),a=f(x/WX),b=f(y),c=f(z/WZ);return[116*b-16,500*(a-b),200*(b-c)];}
+export function labToLin([L,a,b]){const y=(L+16)/116,g=t=>t>6/29?t*t*t:3*(6/29)**2*(t-4/29);return xyzToLin([WX*g(y+a/500),g(y),WZ*g(y-b/200)]);}
 export const hexToLab=h=>linToLab(hexToLin(h));
 export function rgbToHsl([r,g,b]){r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,l=(M+m)/2;let h=0;
   if(d){h=M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;h*=60;}

@@ -8,7 +8,7 @@ const screens={};export const screen=(n,f)=>screens[n]=f;let cur=null;
 let nav=0;
 /** Opens a screen; if the portraits it needs are still downloading, waits for them first. */
 export function go(name,o={}){const t=++nav,need=[lastClient().id,G.s.client?.id,G.s.order?.model].filter(id=>id&&!ready(id));if(name!=='home'&&need.length){document.body.classList.add('busy');Promise.all(need.map(ensure)).then(()=>t===nav&&go(name,o),()=>t===nav&&toast(L('Chưa tải được ảnh khách, kiểm tra mạng rồi thử lại nhé','Could not load the portrait. Check your connection and try again'))).finally(()=>document.body.classList.remove('busy'));return;}
-  const root=document.getElementById('app');cur?.destroy?.();root.replaceChildren();const el=h('main.scr.'+name);root.append(el);G.s.where=['bench','makeup','finish'].includes(name)?name:'home';save();try{cur=screens[name](el,o)||{};}catch(e){console.error(e);cur=null;return failed(el);}G.view=cur;G.name=name;scrollTo(0,0);requestAnimationFrame(()=>el.classList.add('in'));}
+  const root=document.getElementById('app');cur?.destroy?.();root.replaceChildren();const el=h('main.scr.'+name);root.append(el);G.s.where=['bench','makeup'].includes(name)?name:'home';save();try{cur=screens[name](el,o)||{};}catch(e){console.error(e);cur=null;return failed(el);}G.view=cur;G.name=name;scrollTo(0,0);requestAnimationFrame(()=>el.classList.add('in'));}
 /** A screen that cannot be shown must never trap the player: offer the menu, and start there next time. Nothing is erased. */
 export function failed(el){el=el||document.querySelector('.scr');G.s.where='home';G.name='failed';save(true);el.replaceChildren(h('div.fail',h('h2',L('Màn này chưa mở được','This screen could not open')),h('p',L('Đĩa trộn và bộ sưu tập của bạn vẫn còn nguyên. Hãy về trang chính rồi thử lại.','Your plate and collection are safe. Go back to the menu and try again.')),h('button.btn.pri',{type:'button',onclick:()=>go('home')},L('Về trang chính','Back to menu'))));requestAnimationFrame(()=>el.classList.add('in'));}
 export const refresh=()=>go(G.name);
@@ -17,8 +17,8 @@ export const newPlate=()=>innerHeight>innerWidth*1.050?new Palette(288,384):new 
 export const plate=()=>G.pal||(G.pal=newPlate());
 export function resetPlate(){G.pal=newPlate();G.s.samples=[];G.paper=null;G.actK=null;G.s.current=null;G.face=G.savedFace=null;G.s.draft=null;savePlate();clearTimeout(ft);store.kv.del('face');}
 let pt;export function savePlate(now){clearTimeout(pt);const f=()=>{if(G.pal)store.kv.set('plate',G.pal.serialize());};if(now)f();else pt=setTimeout(f,900);}
-let ft;export function saveFace(S,client){clearTimeout(ft);ft=setTimeout(()=>{const d=S.serialize();store.kv.set('face',d&&{v:2,client:client.id,d});},700);}
-export async function boot(){G.s=fixClients(await store.load(ING));applySettings();await loadPack();await Promise.all([ensure(lastClient().id),ensure(CLIENTS[Math.floor(Math.random()*CLIENTS.length)].id)]);try{const p=await store.kv.get('plate');if(p?.m)G.pal=Palette.load(p);}catch{}try{G.savedFace=await store.kv.get('face');if(G.savedFace?.v!==2)G.savedFace=null;}catch{}}
+let ft;export function saveFace(S,client){clearTimeout(ft);ft=setTimeout(()=>{const d=S.serialize();store.kv.set('face',d&&{v:3,client:client.id,d});},700);}
+export async function boot(){G.s=fixClients(await store.load(ING));applySettings();await loadPack();await Promise.all([ensure(lastClient().id),ensure(CLIENTS[Math.floor(Math.random()*CLIENTS.length)].id)]);try{const p=await store.kv.get('plate');if(p?.m)G.pal=Palette.load(p);}catch{}try{G.savedFace=await store.kv.get('face');if(G.savedFace?.v!==3)G.savedFace=null;}catch{}}
 // ---- orders ----
 export function nextOrder(opts={}){const o=makeOrder(freshSeed(),G.s.hist,opts);G.s.hist.push(o.hist);G.s.hist=G.s.hist.slice(-60);return o;}
 export const isOrder=()=>!!G.s.order&&['career','mystery','mix'].includes(G.s.mode);
@@ -29,7 +29,7 @@ export function fixClients(s){const f=c=>c&&(CLIENT[c.id]||CLIENTS[[...String(c.
   // an order taken when a tap weighed something else: its recipe still holds, its list of taps does not
   const o=s.order;if(o?.steps){const p=replay(o.steps),q=o.recipe.parts;if([...new Set([...Object.keys(p),...Object.keys(q)])].some(k=>Math.abs((p[k]||0)-(q[k]||0))>1e-6))delete o.steps;}
   // a tray colour was retuned since: the sample follows its recipe, so it can still be matched exactly
-  if(o?.color?.lab&&o.recipe&&o.color.show!=='thing'){const a=analyse(o.recipe);if(deltaE(a.bulkLab,o.color.lab)>.5){const was=o.color.hex;o.color.hex=a.bulkHex;o.color.lab=a.bulkLab;for(const k in o.say)o.say[k]=o.say[k].replaceAll(was,a.bulkHex);}}return s;}
+  if(o?.color?.lab&&o.recipe&&o.color.show!=='thing'){const a=analyse(o.recipe);if(deltaE(a.bulkLab,o.color.lab)>(o.color.rnd?2:.5)){const was=o.color.hex;o.color.hex=a.bulkHex;o.color.lab=a.bulkLab;for(const k in o.say)o.say[k]=o.say[k].replaceAll(was,a.bulkHex);}}return s;}
 // ---- wording ----
 export const pct=v=>(Math.round(v*1000)/10).toString().replace('.',lang.v==='vi'?',':'.')+'%';
 export const texName=f=>{const t=texture(f);return t?L(t.vi,t.en):L('Chưa có chất son','No base yet');};
@@ -47,5 +47,8 @@ export function makeProduct(f,o={}){const form=o.form||f.form||formsFor(f)[0]||'
 const autoName=f=>{const t=texture(f),p=analyse(f).props;return t?L((p.shimmer>30?'Nhũ ':p.metal>35?'Ánh kim ':'')+t.vi,(p.shimmer>30?'Sparkling ':p.metal>35?'Metallic ':'')+t.en):mixName(f);};
 /** Writes a texture into the notebook the first time it is made. Returns it only when it is new. */
 export function discover(f){const t=texture(f),b=G.s.book;if(!t||b[t.id])return null;const parts={};for(const[k,v]of baseShare(f))if(v>.02)parts[k]=Math.round(v*100)/100;b[t.id]={parts,hex:analyse(f).bulkHex,date:Date.now()};save();return t;}
+/** Straight from the plate to the lips. The lipstick gets a form its mixture can hold: the one the client asked for when it fits, else the first that does. */
+export function wear(d){const s=G.s,o=isOrder()?s.order:null,ok=f=>validate({...d.f,form:f}),want=o?.form||d.form,f=[want,'liquid','solid','pot'].find(x=>ok(x).ok);if(!f){toast(L(ok(want).issues[0]));return false;}
+  if(o?.form&&f!==o.form)toast(L(ok(o.form).issues[0]));d.form=f;d.f={...d.f,form:f};if(!FORM[f].pack.includes(d.pack))d.pack=FORM[f].pack[0];d.done=true;s.draft=d;save();if(o)go('makeup',{serve:true});else{saveProduct(d);go('makeup',{trial:d,free:true});}return true;}
 export function saveProduct(p){const i=G.s.products.findIndex(q=>q.id===p.id);if(i>=0)G.s.products[i]=p;else G.s.products.unshift(p);save();}
 export{analyse,validate,formsFor,total,mixName,toast,ING,BASES};
