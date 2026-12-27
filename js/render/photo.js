@@ -1,6 +1,6 @@
 // Client portraits: the original pictures, their lip masks, and a paintable lip layer that sits on top.
 // Canvas layers, bottom to top: backdrop → untouched photo → lipstick film (cut by the mask) → room light → cursor.
-import{MX,MY}from'../core/lips.js';import{Surface,vnoise}from'./surface.js';import{clamp,lerp,smooth}from'../core/color.js';
+import{MX,MY}from'../core/lips.js';import{Surface,vnoise}from'./surface.js';import{clamp,lerp,smooth}from'../core/color.js';import{blur,catchLight}from'./gloss.js';
 export const ZONE={x:282,y:574,w:236,h:172},UNIT=1.46; // face units per photo pixel
 /** Furthest the paint may ever fade out past the lip outline, in photo pixels. */
 export const REACH=2.6;
@@ -19,10 +19,6 @@ export function lipCurves(d,mouth){const read=d=>{let p=[],cur=[0,0];const t=d.m
 /** Where the photo sits in face units, so that every mouth lands on the same spot. */
 export function place(c){const L=c._L||(c._L=lipCurves(c.lipPath,c.mouth));return{x:MX-(L.x0+L.x1)/2*UNIT,y:MY-L.y*UNIT,w:c.width*UNIT,h:c.height*UNIT,L};}
 const lin=Float32Array.from({length:256},(_,i)=>{const v=i/255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);});
-function blur(a,w,W,H,r){const o=new Float32Array(a.length),n=new Float32Array(a.length),t=new Float32Array(a.length),u=new Float32Array(a.length);
-  for(let j=0;j<H;j++){let s=0,k=0;for(let i=-r;i<W;i++){const A=j*W+i+r,B=j*W+i-r-1;if(i+r<W){s+=a[A]*w[A];k+=w[A];}if(i-r-1>=0){s-=a[B]*w[B];k-=w[B];}if(i>=0){t[j*W+i]=s;u[j*W+i]=k;}}}
-  for(let i=0;i<W;i++){let s=0,k=0;for(let j=-r;j<H;j++){const A=(j+r)*W+i,B=(j-r-1)*W+i;if(j+r<H){s+=t[A];k+=u[A];}if(j-r-1>=0){s-=t[B];k-=u[B];}if(j>=0){o[j*W+i]=s;n[j*W+i]=k;}}}
-  for(let i=0;i<o.length;i++)o[i]=n[i]>1e-3?o[i]/n[i]:0;return o;}
 /** Distance of every pixel from the outside of the lips, in pixels (exact, both lips as one shape: the gap between them is not an edge). */
 export function inside(mask,W,H){const n=W*H,g=new Float64Array(n),big=1e9;let top=H,bot=0;for(let i=0;i<W;i++){let a=-1,b=-1;for(let j=0;j<H;j++)if(mask[j*W+i]>.5){if(a<0)a=j;b=j;}if(a>=0){top=Math.min(top,a);bot=Math.max(bot,b);}for(let j=0;j<H;j++)g[j*W+i]=a>=0&&j>=a&&j<=b?big:0;}
   const run=(len,at)=>{const f=new Float64Array(len),v=new Int32Array(len),z=new Float64Array(len+1);for(let q=0;q<len;q++)f[q]=g[at(q)];let k=0;v[0]=0;z[0]=-Infinity;z[1]=Infinity;for(let q=1;q<len;q++){let s;for(;;){const p=v[k];s=(f[q]+q*q-f[p]-p*p)/(2*q-2*p);if(s<=z[k]&&k>0)k--;else break;}k++;v[k]=q;z[k]=s;z[k+1]=Infinity;}k=0;for(let q=0;q<len;q++){while(z[k+1]<q)k++;g[at(q)]=(q-v[k])**2+f[v[k]];}};
@@ -57,7 +53,7 @@ export function photoField(c,px,scale){const W=Math.round(ZONE.w*scale),H=Math.r
     for(let t=0;t<R+3;t++){const add=[];for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i;if(ok[k]||g.mask[k]<=0)continue;let c=0;const s=[0,0,0];for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const q=k+b*W+a;if(ok[q]){c++;for(let z=0;z<3;z++)s[z]+=get[z][q];}}if(c)add.push(k,s[0]/c,s[1]/c,s[2]/c);}
       if(!add.length)break;for(let q=0;q<add.length;q+=4){const k=add[q];ok[k]=1;g.nx[k]=add[q+1];g.ny[k]=add[q+2];g.wr[k]=add[q+3];}}}
   for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i;if(g.mask[k]>0)g.wx[k]=clamp((g.wr[k-1]-g.wr[k+1])*scale*.55,-.5,.5);}
-  return g;}
+  return catchLight(g,B);}
 /** An empty lipstick layer for one client. */
 export function lipSurface(c,scale=2.5){const k=pack[c.id],m=imgs[c.id],P=place(k),W=Math.round(ZONE.w*scale),H=Math.round(ZONE.h*scale),get=i=>{const v=document.createElement('canvas');v.width=W;v.height=H;const x=v.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(i,(P.x-ZONE.x)*scale,(P.y-ZONE.y)*scale,P.w*scale,P.h*scale);return x.getImageData(0,0,W,H).data;};
   return new Surface(photoField(k,get(m.face),scale));}

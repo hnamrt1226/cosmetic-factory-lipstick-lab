@@ -10,6 +10,7 @@ const flush=()=>{save(true);savePlate(true);};addEventListener('pagehide',flush)
 // fetch the remaining portraits quietly, one at a time
 if(!navigator.connection?.saveData)setTimeout(async()=>{for(const c of CLIENTS)await ensure(c.id).catch(()=>{});},1500);
 let rw=innerWidth,rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(Math.abs(innerWidth-rw)>80&&['home','order'].includes(G.name)){rw=innerWidth;go(G.name);}rw=innerWidth;},250);});
+if(/[?&]finish/.test(location.search))import('./ui/finish.js').then(()=>go('finish'));
 if(location.search.includes('calib'))import('./ui/calib.js').then(()=>go('calib'));
 if(location.search.includes('debug'))window.G=G,window.go=go;
 if('serviceWorker'in navigator&&location.hostname!=='localhost'&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

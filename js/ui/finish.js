@@ -1,0 +1,18 @@
+// Internal finish check, opened with ?finish: nine finishes in one shade on one mouth, and one gloss at six strengths. Never part of the game.
+import{screen}from'./game.js';import{h,seg}from'./dom.js';import{solve}from'../core/solve.js';import{lipSurface,ensure,portrait,drawFace}from'../render/photo.js';import{paintOf}from'../render/surface.js';import{CLIENTS}from'../data/clients.js';import{MX,MY}from'../core/lips.js';
+/** Name, bases (only the six of the tray), style. These are mixtures a player can make, not presets the renderer knows about. */
+export const FINISHES=[['Soft Matte',{matte:4}],['Blur Velvet',{matte:2,creamy:2}],['Satin Cream',{creamy:4}],['Water Tint',{water:4},'gradient'],['Milky Tint',{water:1.5,milky:2.5}],['Melting Balm',{creamy:1.2,gloss:1.8,water:1}],['Glowy Tint',{water:1.8,gloss:2.2}],['Jelly Gloss',{gloss:1.6,jelly:2.4}],['Glass Lip Oil',{gloss:4}]];
+export const COLOURS={'Rose':'#C8405A','Cherry Red':'#B5152B','Strawberry Pink':'#E8557A','Peach Orange':'#EE7F5C','Dusty Rose':'#B8717C','Nude Beige':'#C99580','Burgundy':'#6E1A30','Brown':'#7E4534','Mauve':'#A06C8A'};
+const S={who:'09',col:'Rose',view:'son',gl:0,zoom:null},q=new URLSearchParams(location.search);if(q.get('who'))S.who=q.get('who');if(q.get('col'))S.col=q.get('col');
+/** One mouth wearing a mixture. gl shifts the gloss for testing only. */
+export function lips(c,parts,hex,w,hh,o={}){const dpr=o.dpr||Math.min(2,devicePixelRatio||1),z=o.z||w/190,cv=h('canvas',{width:w*dpr,height:hh*dpr,style:{width:w+'px',height:hh+'px'}});let lip=null;if(parts){const L=lipSurface(c,2.5),{f}=solve(hex,parts),p=paintOf(f);if(o.g!=null)p.g=o.g;p.g=Math.max(0,Math.min(1,p.g+(o.gl||0)));L.lit={t:[1,1,1],s:1};L.fill(o.style||'full',p,1.1);lip=L.render();}
+  drawFace(cv.getContext('2d'),portrait(c),lip,{x:MX,y:MY+3,z:z*dpr},w*dpr,hh*dpr);return cv;}
+screen('finish',async el=>{const box=h('div.page',{style:{maxWidth:'none',top:'0'}});el.append(box);
+  const draw=async()=>{await ensure(S.who);const c=CLIENTS.find(c=>c.id===S.who),hex=COLOURS[S.col]||S.col,W=Math.min(1180,box.clientWidth-48),w=Math.floor((W-20)/3),hh=Math.round(w*.56);
+    const cell=(name,parts,o={})=>{const f=h('figure',{style:{margin:0,textAlign:'center',cursor:'zoom-in'}});const put=v=>f.replaceChildren(lips(c,v==='goc'?null:parts,hex,o.w||w,o.h||hh,o),h('figcaption',{style:{padding:'4px 0 10px',fontWeight:600}},name));put(S.view);f.onclick=()=>{S.zoom=S.zoom===name?null:name;draw();};
+      if(S.view==='so'){put('son');f.onpointerenter=()=>put('goc');f.onpointerleave=()=>put('son');}return f;};
+    const grid=(n,a)=>h('div',{style:{display:'grid',gridTemplateColumns:`repeat(${n},max-content)`,gap:'10px'}},...a),z=FINISHES.find(x=>x[0]===S.zoom);
+    const sel=h('select',{onchange:e=>{S.who=e.target.value;draw();}},...CLIENTS.map(x=>h('option',{value:x.id,...(x.id===S.who?{selected:true}:{})},x.id+' '+x.name))),pick=h('input',{type:'color',value:hex,onchange:e=>{S.col=e.target.value;draw();}}),rng=h('input',{type:'range',min:-50,max:50,value:S.gl*100,onchange:e=>{S.gl=e.target.value/100;draw();}});
+    box.replaceChildren(h('div.srow',{style:{flexWrap:'wrap',gap:'10px'}},sel,seg(Object.keys(COLOURS).map(k=>[k,k]),S.col,k=>{S.col=k;draw();}),pick,seg([['son','Đã tô'],['goc','Môi gốc'],['so','So sánh (chạm để xem môi gốc)']],S.view,k=>{S.view=k;draw();}),h('label','Độ bóng ',rng,' '+(S.gl>0?'+':'')+Math.round(S.gl*100))),
+      z?cell(z[0],z[1],{style:z[2],gl:S.gl,w:W,h:Math.round(W*.56)}):grid(3,FINISHES.map(([n,p,s])=>cell(n,p,{style:s,gl:S.gl}))),
+      h('h3','Gloss 0–100%'),grid(3,[0,.2,.4,.6,.8,1].map(g=>cell(Math.round(g*100)+'%',{gloss:4},{g}))));el.dataset.ready=Date.now();};draw();});

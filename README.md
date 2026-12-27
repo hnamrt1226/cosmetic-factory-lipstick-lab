@@ -34,7 +34,7 @@ Mọi thứ được lưu trong trình duyệt. Ảnh dùng để lấy màu ch�
 
 ## Màu
 
-Mỗi công thức có đúng một màu chuẩn, tính một lần trong `js/core/formula.js`. Đĩa, giấy thử, vỏ son, môi, ảnh thành phẩm và điểm số đều lấy từ đó. Trên môi, lớp son chỉ che dần màu môi thật theo độ che phủ; ánh sáng và độ bóng được cộng riêng và luôn trung tính. Bề mặt lớp son (lì, kem, bóng, trong) theo đúng tỉ lệ các chất trong công thức. Thêm `?calib` vào địa chỉ để mở bảng so mười màu mẫu qua từng khâu, `node tests/color.mjs all` in cùng phép so đó ra số.
+Mỗi công thức có đúng một màu chuẩn, tính một lần trong `js/core/formula.js`. Đĩa, giấy thử, vỏ son, môi, ảnh thành phẩm và điểm số đều lấy từ đó. Trên môi, lớp son chỉ che dần màu môi thật theo độ che phủ; ánh sáng và độ bóng được cộng riêng và luôn trung tính. Bề mặt lớp son (lì, kem, bóng, trong) theo đúng tỉ lệ các chất trong công thức. Thêm `?calib` vào địa chỉ để mở bảng so mười màu mẫu qua từng khâu, Thêm `?finish` để mở bảng chín chất son trên cùng một đôi môi (đổi khách, đổi màu, chỉnh độ bóng). `node tests/color.mjs all` in cùng phép so đó ra số.
 
 ## Đồ họa
 

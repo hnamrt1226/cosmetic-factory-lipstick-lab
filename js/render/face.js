@@ -3,7 +3,7 @@
 import{LipGeo,MX,MY}from'../core/lips.js';
 import{Surface,vnoise}from'./surface.js';
 import{hexToLin,clamp,lerp,smooth}from'../core/color.js';
-import{ZONE}from'./photo.js';
+import{ZONE}from'./photo.js';import{catchLight}from'./gloss.js';
 export function faceWidth(c,y){const F=c.face,cy=472;if(y<cy){const t=(cy-y)/(cy-150);return t>=1?0:F.w*Math.pow(1-Math.pow(t,2.2),.52);}const t=(y-cy)/(F0(c)-cy);return t>=1?0:F.w*Math.pow(1-Math.pow(t,2.35),F.jaw*.90);}
 function bumps(c){const N=c.nose,ny=580+N.len,nw=N.w,ch=F=>F,l=c.lips,b=[
 [400,300,120,85,9],[330,412,46,15,6],[470,412,46,15,6],[312,462,42,25,-13],[488,462,42,25,-13],[360,458,15,24,-11],[440,458,15,24,-11],[312,464,29,16,10],[488,464,29,16,10],[312,489,34,7,2.6],[488,489,34,7,2.6],
@@ -46,4 +46,4 @@ export function buildField(c,X0,Y0,wu,hu,scale,forLips=true){
     const edge=smooth(1,.80,Math.abs(x-400)/Math.max(1,faceWidth(c,y)));ao*=lerp(.90,1,edge);
     alb[q*3]=a0;alb[q*3+1]=a1;alb[q*3+2]=a2;light[q*3]=m0*ao;light[q*3+1]=m1*ao;light[q*3+2]=m2*ao;}
   return{W,H,scale,x0:X0,y0:Y0,alb,light,spec,nx,ny,wr,wx,mask,block,alpha,U,V,E,part,lips:true};}
-export function lipSurface(c,scale=2.5){const g=buildField(c,ZONE.x,ZONE.y,ZONE.w,ZONE.h,scale),f=9*scale;for(let j=0;j<g.H;j++)for(let i=0;i<g.W;i++){const e=Math.min(i,j,g.W-1-i,g.H-1-j)/f;if(e<1)g.alpha[j*g.W+i]*=clamp(e);}return new Surface(g);}
+export function lipSurface(c,scale=2.5){const g=buildField(c,ZONE.x,ZONE.y,ZONE.w,ZONE.h,scale),f=9*scale;for(let j=0;j<g.H;j++)for(let i=0;i<g.W;i++){const e=Math.min(i,j,g.W-1-i,g.H-1-j)/f;if(e<1)g.alpha[j*g.W+i]*=clamp(e);}return new Surface(catchLight(g,Float32Array.from(g.spec,(s,i)=>g.alb[i*3+1]*g.light[i*3+1]+s)));}

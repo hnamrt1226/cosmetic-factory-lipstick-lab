@@ -8,8 +8,8 @@ import{rng,hexToLab,labToLin,linToHex,deltaE}from'./color.js';
 for(const n of[...SHADES,...ODD])n.lab=hexToLab(n.hex);
 export const STYLES={full:['Tô kín môi','Full lips'],gradient:['Lòng môi đậm','Gradient lips'],ombre:['Ombre Hàn Quốc','Korean ombré'],blurred:['Viền mờ','Blurred lips'],overlined:['Tô lấn viền','Overlined lips'],glossy:['Bóng giữa môi','Glossy center']};
 export const TYPES={color:['Chọn màu','A colour'],both:['Màu và chất son','Colour and texture'],odd:['Yêu cầu đặc biệt','Unusual request'],custom:['Trộn son mang đến','Mix my lipsticks']};
-/** How often each kind of request comes in, in percent: ninety everyday ones, ten unusual ones. */
-export const CLASS={color:55,both:35,odd:10};
+/** How often each kind of request comes in, in percent. Every one has a colour code; three in ten (both) also name a texture. */
+export const CLASS={color:60,both:30,odd:10};
 /** Conditions: test runs on the finished formula. margin keeps the hidden recipe safely inside. */
 export const CONDS={
 noglit:{vi:'không có nhũ',en:'no glitter',ok:(f,a)=>a.props.shimmer<8&&a.props.metal<12},noorange:{vi:'không ánh cam',en:'no orange tone',ok:(f,a)=>{const h=Math.atan2(a.bulkLab[2],a.bulkLab[1])*180/Math.PI;return!(h>38&&h<85);}},

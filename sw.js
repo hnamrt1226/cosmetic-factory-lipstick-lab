@@ -1,5 +1,5 @@
 // Offline support: fresh files when online, the last good copy when not.
-const V='lipstick-lab-12',FILES=[
+const V='lipstick-lab-13',FILES=[
 'index.html',
 'manifest.webmanifest',
 'assets/icon-192.png',
@@ -72,6 +72,7 @@ const V='lipstick-lab-12',FILES=[
 'js/data/words.js',
 'js/main.js',
 'js/render/face.js',
+'js/render/gloss.js',
 'js/render/limb.js',
 'js/render/photo.js',
 'js/render/product.js',
@@ -82,6 +83,7 @@ const V='lipstick-lab-12',FILES=[
 'js/store/save.js',
 'js/ui/bench.js',
 'js/ui/calib.js',
+'js/ui/finish.js',
 'js/ui/swatch.js',
 'js/render/swatch.js',
 'js/ui/dom.js',
