@@ -19,7 +19,7 @@ T.order=async(ok,mode='career')=>{const G2=await import('../js/ui/game.js'),{mak
 /** Upright layout check: nothing cut, nothing overlapping, the plate steady between tabs, the blade exactly under the finger. */
 T.fit=async()=>{const bad=[],W=innerWidth,H=innerHeight,v=G.bench.v,P=()=>G.bench.pal,box=e=>e.getBoundingClientRect(),see=e=>e.offsetParent!==null&&box(e).width>0,out={size:W+'x'+H};
  const plate=()=>{const b=box(v.ov);return{x:b.left+v.ox,y:b.top+v.oy,w:P().W*v.s,h:P().H*v.s};};let p0=null;
- for(const t of['Chất son','Màu','Hiệu ứng','Son có sẵn']){await T.click(t,'.tabs button');await T.S(120);const p=plate();p0??=p;if(['x','y','w','h'].some(k=>Math.abs(p[k]-p0[k])>.5))bad.push('plate moves on '+t);
+ for(const t of['Chất son','Màu','Hiệu ứng','Son đã lưu']){await T.click(t,'.tabs button');await T.S(120);const p=plate();p0??=p;if(['x','y','w','h'].some(k=>Math.abs(p[k]-p0[k])>.5))bad.push('plate moves on '+t);
   const tray=T.q('.chips'),q=[...tray.children].map(box);if(new Set(q.map(b=>Math.round(b.top))).size>1)bad.push('rows '+t);if(tray.scrollHeight>tray.clientHeight+1)bad.push('tray tall '+t);if(t==='Màu')out.pig=Math.round(q[0].width)+'px'+(tray.scrollWidth>tray.clientWidth+1?' scrolls':'');
   const bs=[...document.querySelectorAll('.bench button')].filter(see);for(const b of bs){const r=box(b),n=(b.getAttribute('aria-label')||b.textContent).slice(0,18);if(!tray.contains(b)&&(r.left<-.5||r.right>W+.5||r.top<-.5||r.bottom>H+.5))bad.push('cut '+n);if((r.width<37||r.height<27)&&!bad.includes('small '+n))bad.push('small '+n+' '+Math.round(r.width)+'x'+Math.round(r.height));
    for(const s of b.querySelectorAll('span'))if(!tray.contains(b)&&see(s)&&s.scrollWidth>b.clientWidth+1)bad.push('text '+n);

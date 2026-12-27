@@ -1,4 +1,4 @@
-// Deterministic scoring: colour 45, texture 45, application 10. Only requested criteria count,
+// Deterministic scoring: colour and texture count the same. How the lipstick was put on is never judged. Only requested criteria count,
 // and the remaining weights are rescaled so 100% is always reachable.
 import{deltaE,clamp}from'./color.js';
 import{analyse}from'./formula.js';
@@ -37,13 +37,7 @@ export function evaluate(o,f,applied){
   return{S,W,mult,hints,a};}
 /** What the bench shows while mixing: only what this client asked for, before any painting. */
 export function live(o,f,applied){const e=evaluate(o,{...f,form:o.form||f.form},applied);let t=0,w=0;for(const k in e.W){t+=e.W[k]*e.S[k];w+=e.W[k];}return{pct:Math.round((w?t/w:1)*e.mult*1000)/10,hints:e.hints,S:e.S,mult:e.mult};}
-export function applyScore(o,p){const h=[],cov=clamp((p.cover-.25)/.62),sty=clamp((p.style-.45)/.38),sm=clamp(1-Math.max(0,p.smear-.015)/.18),ev=clamp((p.even-.35)/.35);
-  if(cov<.97)h.push(p.upper<p.lower-.08?['Môi trên chưa được tô hết','The upper lip is not fully covered']:p.lower<p.upper-.08?['Môi dưới chưa được tô hết','The lower lip is not fully covered']:['Còn vùng môi chưa có son','Some of the lip is bare']);
-  if(sm<.98)h.push(p.corners>.4?['Vùng khóe môi bị lem','Smudged at the corners']:['Son lem ra ngoài viền môi','Lipstick outside the lip line']);
-  if(sty<.97)h.push(['ombre','gradient','blurred'].includes(o.style)?['Màu chuyển chưa đủ mềm','The fade is not soft enough']:['Chưa giống kiểu tô khách muốn','Not quite the requested lip style']);
-  if(ev<.95&&sty>=.97)h.push(['Lớp son chưa đều','The layer is a little patchy']);
-  return{s:cov*.4+sty*.3+sm*.2+ev*.1,h};}
-export function score(o,f,applied){const e=evaluate(o,f,applied),ap=applyScore(o,applied);e.W.apply=10;e.S.apply=ap.s;
-  const tw=Object.values(e.W).reduce((a,b)=>a+b,0);let t=0;for(const k in e.W)t+=e.S[k]*e.W[k]/tw;
+export function score(o,f){const e=evaluate(o,f);
+  const tw=Object.values(e.W).reduce((a,b)=>a+b,0)||1;let t=Object.keys(e.W).length?0:1;for(const k in e.W)t+=e.S[k]*e.W[k]/tw;
   const pct=Math.round(t*e.mult*1000)/10,stars=pct>=95?5:pct>=85?4:pct>=70?3:pct>=50?2:1;
-  return{pct,stars,parts:e.S,weights:Object.fromEntries(Object.entries(e.W).map(([k,v])=>[k,v/tw])),de:e.S.de,mult:e.mult,hints:[...e.hints,...ap.h],xp:Math.round(15+t*50+o.level*8)};}
+  return{pct,stars,parts:e.S,weights:Object.fromEntries(Object.entries(e.W).map(([k,v])=>[k,v/tw])),de:e.S.de,mult:e.mult,hints:e.hints,xp:Math.round(15+t*50+o.level*8)};}

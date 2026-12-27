@@ -1,6 +1,6 @@
 // Formula, colour and order rules.
 import{analyse,split,clone,pour,newFormula,total,validate}from'../js/core/formula.js';
-import{deltaE}from'../js/core/color.js';import{makeOrder,CLASS,replay}from'../js/core/orders.js';import{SHADES,ODD}from'../js/data/words.js';import{CORE,PURE,EFFECTS,gramOf,gramsIn}from'../js/data/ingredients.js';import{texture,TEXTURES}from'../js/core/textures.js';import{evaluate}from'../js/core/scoring.js';
+import{deltaE}from'../js/core/color.js';import{makeOrder,CLASS,replay}from'../js/core/orders.js';import{SHADES,ODD}from'../js/data/words.js';import{CORE,PURE,EFFECTS,gramOf,gramsIn}from'../js/data/ingredients.js';import{texture,TEXTURES}from'../js/core/textures.js';import{evaluate,score}from'../js/core/scoring.js';import{feelOf}from'../js/render/surface.js';
 import{readFileSync,existsSync,readdirSync}from'node:fs';
 let bad=0;const T=(n,ok,i='')=>{if(!ok)bad++;console.log((ok?'PASS ':'FAIL ')+n+'  '+i);};
 const f={form:'liquid',parts:{creamy:6,gloss:3,c_red:2,c_brown:.5}};
@@ -38,4 +38,6 @@ T('every texture is recognised from its own mix',TEXTURES.every(t=>texture(t).id
 {let last=null,ok=true;for(let i=0;i<=20;i++){const p=analyse({form:'liquid',parts:{matte:20-i+1e-3,creamy:i+1e-3,c_red:3}}).props,v=[p.gloss,p.visc,p.blur];if(last&&v.some((x,k)=>Math.abs(x-last[k])>9))ok=false;last=v;}T('ratios change texture smoothly',ok);}
 const root=new URL('..',import.meta.url),sw=readFileSync(new URL('sw.js',root),'utf8'),miss=[];const walk=d=>{for(const e of readdirSync(new URL(d,root),{withFileTypes:true})){if(e.isDirectory())walk(d+e.name+'/');else if(!sw.includes(`'${d+e.name}'`))miss.push(d+e.name);}};walk('js/');walk('css/');walk('assets/');
 T('offline list has every file',!miss.length,miss.join());T('offline list has no missing file',[...sw.matchAll(/^'(.+)',$/gm)].every(m=>existsSync(new URL(m[1],root))));
+{const o=makeOrder(5,[]),r=score(o,o.recipe);T('the score never judges how the lipstick was put on',!('apply'in r.parts)&&!('apply'in r.weights)&&r.pct>=95,JSON.stringify(r.weights));
+ const at=x=>{const f={form:'liquid',parts:{gloss:x,matte:1-x}};return[...feelOf(f),analyse(f).props.gloss];},a=at(0),b=at(1);T('the look of the film follows the proportions of the bases',[.25,.5,.7].every(x=>at(x).slice(0,2).every((v,i)=>Math.abs(v-(a[i]+(b[i]-a[i])*x))<1e-6)&&at(x)[2]>a[2]&&at(x)[2]<b[2]));}
 if(bad)process.exitCode=1;

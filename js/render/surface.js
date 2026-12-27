@@ -5,12 +5,12 @@ import{over}from'../core/mixing.js';
 import{clamp,lerp,smooth,toGam,linToLab,deltaE}from'../core/color.js';
 import{analyse,baseShare}from'../core/formula.js';
 import{styleAt}from'../core/lips.js';
-/** Planes: absorption rgb, hiding, thickness, gloss, wetness, stain (hiding that stays after a light wipe), edge width; from SH on only used once something sparkles. */
-export const CH=15,BASE=9,K=0,S=3,M=4,G=5,WT=6,ST=7,FE=8,SH=9,MT=10,GC=11,SZ=14;
+/** Planes: absorption rgb, hiding, thickness, gloss, wetness, stain (hiding that stays after a light wipe), edge width, powder, juice; from SH on only used once something sparkles. */
+export const CH=17,BASE=11,K=0,S=3,M=4,G=5,WT=6,ST=7,FE=8,VL=9,JU=10,SH=11,MT=12,GC=13,SZ=16;
 const GAM=Uint8ClampedArray.from({length:4097},(_,i)=>Math.round(255*toGam(i/4096))),g8=v=>GAM[v<=0?0:v>=1?4096:v*4096+.5|0];
 export const LIGHTS={day:{vi:'Ánh sáng ngày',en:'Daylight',t:[1,1,1],s:1,o:null},warm:{vi:'Đèn vàng',en:'Warm light',t:[1.06,.93,.76],s:.9},cool:{vi:'Đèn trắng lạnh',en:'Cool light',t:[.92,.98,1.08],s:1.05},sunset:{vi:'Hoàng hôn',en:'Sunset',t:[1.12,.82,.66],s:1.1},flash:{vi:'Đèn flash',en:'Camera flash',t:[1.13,1.12,1.12],s:1.9}};
 export const TOOLS={ // r in face units
-bullet:{r:10,hard:.62,flow:1,streak:.45,flat:.72},brush:{r:6.5,hard:.62,flow:.75,streak:.5},doe:{r:8.5,hard:.4,flow:1.1,streak:.08},finger:{r:12,hard:.12,flow:.5,streak:.15,smudge:.35},
+bullet:{r:10,hard:.5,flow:1.05,streak:.14,flat:.72},brush:{r:6.5,hard:.62,flow:.75,streak:.5},doe:{r:8.5,hard:.4,flow:1.1,streak:.08},finger:{r:12,hard:.12,flow:.5,streak:.15,smudge:.35},
 blend:{r:14,smudge:.8,blur:.5},swab:{r:5.5,erase:.42},pad:{r:17,erase:.8},liner:{r:2.5,hard:.8,flow:.85,streak:.2}};
 const hash=(x,y)=>{let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296;};
 export function vnoise(x,y){const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,a=f*f*(3-2*f),b=g*g*(3-2*g);return lerp(lerp(hash(i,j),hash(i+1,j),a),lerp(hash(i,j+1),hash(i+1,j+1),a),b);}
@@ -21,8 +21,12 @@ export const EDGES={defined:['Rõ','Defined',.35],natural:['Tự nhiên','Natura
 const RIM={matte:.065,creamy:.08,gloss:.065,jelly:.095,water:.14,milky:.085};
 /** Width of the soft rim as a share of the height of the mouth. Blends by ratio; blurring textures (velvet, mousse) spread more. */
 export const featherOf=f=>{let s=0,t=0;for(const[k,w]of baseShare(f)){s+=(RIM[k]??.08)*w;t+=w;}return(t?s/t:.08)+.0022*Math.max(0,analyse(f).props.blur-45);};
+/** What each base brings to the look of the film: powder flattens light and fills fine lines, juice is clear and lets light through.
+    A mixture gets exactly its proportions: 70% gloss and 30% matte is 70% of one and 30% of the other. */
+const POWDER={matte:1,mud:1,velvet:.95,mousse:.85,satin:.4,creamy:.3,butter:.35,milky:.3,balm:.1},JUICE={jelly:1,gel:.85,water:.8,oil:.7,gloss:.55,milky:.1};
+export function feelOf(f){let v=0,j=0;for(const[k,w]of baseShare(f)){v+=(POWDER[k]||0)*w;j+=(JUICE[k]||0)*w;}return[v,j];}
 /** One coat of a formula, as film constants. */
-export function paintOf(f){const a=analyse(f),p=a.props;return{K:a.bands.K,S:a.bands.S,g:p.gloss/100,sh:p.shimmer/100,mt:p.metal/100,gc:a.glitter,sz:a.size,multi:a.multi,app:a.app,cov:p.coverage/100,fe:featherOf(f)};}
+export function paintOf(f){const a=analyse(f),p=a.props,[vl,ju]=feelOf(f);return{vl,ju,K:a.bands.K,S:a.bands.S,g:p.gloss/100,sh:p.shimmer/100,mt:p.metal/100,gc:a.glitter,sz:a.size,multi:a.multi,app:a.app,cov:p.coverage/100,fe:featherOf(f)};}
 const TILE=40;
 /** Distance between two touches of a tool, as a share of its radius. */
 const GAP=T=>T.erase||T.blur?.3:.26;
@@ -47,7 +51,7 @@ export class Surface{
   clear(rec=true){if(rec){this.begin();this.touch(0,0,this.W,this.H);}for(const a of this.f)a.fill(0);this.mark(0,0,this.W,this.H);}
   get empty(){const m=this.f[M];for(let i=0;i<m.length;i+=3)if(m[i]>.02)return false;return true;}
   // ---- brush engine (x,y in face units) ----
-  deposit(i,dm,p){const f=this.f;f[0][i]+=p.K[0]*dm;f[1][i]+=p.K[1]*dm;f[2][i]+=p.K[2]*dm;f[S][i]+=p.S*dm;f[ST][i]+=p.S*p.app.hold*.42*dm;f[M][i]+=dm;f[G][i]+=p.g*dm;f[WT][i]+=dm;f[FE][i]+=(p.fe??.08)*dm;
+  deposit(i,dm,p){const f=this.f;f[0][i]+=p.K[0]*dm;f[1][i]+=p.K[1]*dm;f[2][i]+=p.K[2]*dm;f[S][i]+=p.S*dm;f[ST][i]+=p.S*p.app.hold*.42*dm;f[M][i]+=dm;f[G][i]+=p.g*dm;f[WT][i]+=dm;f[FE][i]+=(p.fe??.08)*dm;f[VL][i]+=(p.vl||0)*dm;f[JU][i]+=(p.ju||0)*dm;
     if(this.nc>BASE){const s=p.sh*dm;f[SH][i]+=s;f[MT][i]+=p.mt*dm;f[SZ][i]+=p.sz*s;f[GC][i]+=p.gc[0]*s;f[GC+1][i]+=p.gc[1]*s;f[GC+2][i]+=p.gc[2]*s;}}
   stroke(x0,y0,x1,y1,tool,o,paint){const T=TOOLS[tool],r=T.r*(o.size??1)*(1+(paint&&!T.erase&&!T.blur?paint.app.creep*.25:0)),L=Math.hypot(x1-x0,y1-y0),sp=Math.max(.35,r*GAP(T)),n=Math.max(1,Math.ceil(L/sp));const s=this.scale,R=r*s+3;if(!T.erase)this.use(paint);
     this.touch((Math.min(x0,x1)-this.x0)*s-R-4,(Math.min(y0,y1)-this.y0)*s-R-4,(Math.max(x0,x1)-this.x0)*s+R+4,(Math.max(y0,y1)-this.y0)*s+R+4);this.dir=L>.01?[(x1-x0)/L,(y1-y0)/L]:this.dir||[1,0];
@@ -70,7 +74,7 @@ export class Surface{
     for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const k=j*W+i;if(this.block[k]>.5||this.alpha[k]<.5)continue;let dx=i-cx,dy=j-cy;const al=dx*ux+dy*uy,pe=-dx*uy+dy*ux,q=Math.sqrt((al/fl)**2+pe*pe)/R;if(q>=1)continue;
       let w=clamp((1-q)/(1-hard+.04));w=w*w*(3-2*w);if(this.assist)w*=this.mask[k];if(w<=.002)continue;
       const st=T.streak*(.35+p.app.grain);if(st>0){const nn=vnoise(pe*.55+this.seed*7,al*.03+this.run*.05);w*=1-st*nn*.9;}
-      if(p.app.grain>.05)w*=1-p.app.grain*.5*clamp(.5-this.wr[k]*1.2+(hash(i,j)-.5)*.6);
+      if(p.app.grain>.05)w*=1-p.app.grain*.22*clamp(.5-this.wr[k]*1.2+(hash(i,j)-.5)*.6);
       const cap=gd?Math.min(max,gd[k]*1.02):max;if(cap<.01)continue;const room=1-f[M][k]/cap;if(room<=0)continue;let dm=base*w*room;if(p.streaks){const z=smooth(.35,.65,vnoise(i*.05/s*2.4+pe*.02,j*.16/s*2.4+7));this.deposit(k,dm*(1-z),p.streaks[0]);this.deposit(k,dm*z,p.streaks[1]);}else this.deposit(k,dm,p);}
     this.mark(x0,y0,x1,y1);}
   /** Liquids creep outward for a moment after the stroke. Returns true while something is still changing. */
@@ -87,13 +91,18 @@ export class Surface{
       if(st>.004){const im=m>.001?1/m:0;
         // cover depends on the distance to the lip outline only, so more coats never harden the edge again
         if(rim){if(!ew){const t=clamp(rim[i]/(.42*(.45+es*.55)));cut=Math.pow(t*t*(3-2*t),.8);}else if(out[i]>0){const w=Math.min(2.4,ew*es*clamp((im?f[FE][i]*im:.08)/.08,.8,1.4));cut=1-smooth(0,w,out[i]);}}const sp0=sp;
-        let gl=f[G][i]*im,sh=F0?f[SH][i]*im:0,mt=F0?f[MT][i]*im:0;const pres=clamp(m*2.2),wet=clamp(f[WT][i]*im)*(1-gl)*.38;gl=clamp(gl+wet);const fill=pres*gl;
+        let gl=f[G][i]*im,sh=F0?f[SH][i]*im:0,mt=F0?f[MT][i]*im:0;const pres=clamp(m*2.2),vl=f[VL][i]*im*pres,ju=f[JU][i]*im*pres,wet=clamp(f[WT][i]*im)*(1-gl)*.3*ju;gl=clamp(gl+wet);const fill=pres*gl;
         const q0=1/st,k0=f[0][i]*q0,k1=f[1][i]*q0,k2=f[2][i]*q0,open=Math.exp(-st*(1+wr*.35*(1-gl)));r=1+k0-Math.sqrt(k0*k0+2*k0);g=1+k1-Math.sqrt(k1*k1+2*k1);b=1+k2-Math.sqrt(k2*k2+2*k2);r+=(a0-r)*open;g+=(a1-g)*open;b+=(a2-b)*open;
-        const tx=1+wr*(.20*(1-gl)*pres-.16*fill);l0*=tx;l1*=tx;l2*=tx;
+        const tx=1+wr*(.20*(1-gl)*pres*(1-.8*vl)-.16*fill);l0*=tx;l1*=tx;l2*=tx;
+        // powder evens out the light and the shine of the bare lip; the shadow between the lips stays
+        if(vl>.01){const q=vl*(l1>1?.62:.42*smooth(.45,.8,l1));l0+=(1-l0)*q;l1+=(1-l1)*q;l2+=(1-l2)*q;}
         const nq=nx+this.wx[i]*.55*(1-fill*.72),nr=ny,hx=nq-cx,hy=nr-cy,d2=hx*hx+hy*hy;
         // wet highlight: a soft window reflected where the lip curves toward the light
         const e=lerp(.36,.045,gl*gl),bx=Math.max(Math.abs(hx)-.19*big,Math.abs(hy)-.085*big),win=smooth(e,-e,bx),h2x=nq+cx*1.5,h2y=nr-.36,win2=smooth(e*1.1,-e,Math.max(Math.abs(h2x)-.10,Math.abs(h2y)-.05))*.32,halo=Math.exp(-d2*lerp(5,16,gl));
-        sp=lerp(sp,(win+win2)*Math.pow(gl,2.1)*.92+halo*(.012+.05*gl*gl)+(this.clip?sp*gl*1.3:0),pres);
+        // cream: a wide, quiet sheen in the colour of the lipstick, never a white veil. Juice: a small sharp glint, and light that comes out again on the far side
+        const satin=4*gl*(1-gl)*(1-vl)*(1-ju*.7)*.11*Math.exp(-(hx*hx*1.6+hy*hy*7)),far=ju*(1-gl*.5)*Math.exp(-((nq+cx*.8)**2*3+(nr+cy*1.1)**2*9));
+        const glint=ju*(1-gl)*smooth(.07,-.07,Math.max(Math.abs(hx)-.12*big,Math.abs(hy)-.035*big))*.5;
+        sp=lerp(sp,(win+win2)*Math.pow(gl,2.1)*.92+halo*(.05*gl*gl+.012*(1-vl))+glint+(this.clip?sp*gl*1.3:0),pres);{const q=1+far*.16+satin*pres;l0*=q;l1*=q;l2*=q;}
         if(mt>.02){const an=Math.exp(-d2*7)*1.25+Math.exp(-((nq+cx)**2+(nr+cy)**2)*11)*.35,k=mt*pres*cut;r*=1+k*(an*1.5-.30);g*=1+k*(an*1.45-.30);b*=1+k*(an*1.45-.30);sp+=k*an*.16;}
         if(sh>.01){const sr=Math.max(f[SH][i],1e-5),sz=clamp(f[SZ][i]/sr);for(let q=0;q<2;q++){const F=q?F1:F0,wq=q?smooth(.3,.75,sz):1-smooth(.45,.95,sz);if(wq<=0||!F.b[i])continue;const dens=sh*pres*cut*(q?.62:.5);if(F.t[i]/255>dens)continue;const ph=F.p[i]/255*6.283,gn=Math.pow(Math.abs(Math.cos(ph+nq*5+nr*4+tl)),5),k=F.b[i]/255*wq*(.16+1.05*gn)*(.45+.55*gl);let c0=f[GC][i]/sr,c1=f[GC+1][i]/sr,c2=f[GC+2][i]/sr;
             if(c0>.97&&c1>.97&&c2>.97){const z=ph+nq*3+tl;c0=.6+.4*Math.sin(z);c1=.6+.4*Math.sin(z+2.1);c2=.6+.4*Math.sin(z+4.2);}r+=c0*k*.85;g+=c1*k*.85;b+=c2*k*.85;}}
