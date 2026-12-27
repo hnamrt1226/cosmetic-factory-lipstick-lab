@@ -55,7 +55,7 @@ export function photoField(c,px,scale){const W=Math.round(ZONE.w*scale),H=Math.r
   for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i;if(g.mask[k]>0)g.wx[k]=clamp((g.wr[k-1]-g.wr[k+1])*scale*.55,-.5,.5);}
   return catchLight(g,B);}
 /** An empty lipstick layer for one client. */
-export function lipSurface(c,scale=2.5){const k=pack[c.id],m=imgs[c.id],P=place(k),W=Math.round(ZONE.w*scale),H=Math.round(ZONE.h*scale),get=i=>{const v=document.createElement('canvas');v.width=W;v.height=H;const x=v.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(i,(P.x-ZONE.x)*scale,(P.y-ZONE.y)*scale,P.w*scale,P.h*scale);return x.getImageData(0,0,W,H).data;};
+export function lipSurface(c,scale=3){const k=pack[c.id],m=imgs[c.id],P=place(k),W=Math.round(ZONE.w*scale),H=Math.round(ZONE.h*scale),get=i=>{const v=document.createElement('canvas');v.width=W;v.height=H;const x=v.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(i,(P.x-ZONE.x)*scale,(P.y-ZONE.y)*scale,P.w*scale,P.h*scale);return x.getImageData(0,0,W,H).data;};
   return new Surface(photoField(k,get(m.face),scale));}
 export const portrait=c=>({...place(pack[c.id]),img:imgs[c.id].face});
 /** Camera that fills w×h with the photo, as close as possible to looking at height y. */

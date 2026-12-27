@@ -9,11 +9,12 @@ export function blur(a,w,W,H,r){const o=new Float32Array(a.length),n=new Float32
 const bump=(x,s)=>Math.exp(-((x/s)**2));
 /** Adds the maps a film needs to look wet, worked out once per mouth from its bare light Y (without the photo's own sparkle):
     gA how much the lip bulges toward the viewer (0–1), gB how close each spot is to mirroring the room light (patches appear where it passes a level
-    set by the gloss), gC the lip lines that break a thin film up, gD fine relief of the photo, which a thick film fills in. */
-export function catchLight(G,Y0){const N=G.W*G.H,out=['gA','gB','gC','gD'].map(k=>G[k]=new Float32Array(N));out[3].fill(1);
+    set by the gloss), gC the lip lines that break a thin film up, gD fine relief of the photo, which a thick film fills in,
+    gE the crisp fine creases of the lips. The portraits are small, so up close they are soft; a film needs detail as fine as the screen. */
+export function catchLight(G,Y0){const N=G.W*G.H,out=['gA','gB','gC','gD','gE'].map(k=>G[k]=new Float32Array(N));out[3].fill(1);
   // only the rectangle around the lips is worked on
   let x0=G.W,y0=G.H,x1=-1,y1=-1;for(let i=0;i<N;i++)if(G.part[i]===1||G.part[i]===2){const x=i%G.W,y=i/G.W|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;y1=y;}if(x1<0)return G;
-  const W=x1-x0+1,H=y1-y0+1,n=W*H,scale=G.scale,crop=a=>{const o=new a.constructor(n);for(let j=0;j<H;j++)o.set(a.subarray((y0+j)*G.W+x0,(y0+j)*G.W+x1+1),j*W);return o;},[Y,U,V,part]=[Y0,G.U,G.V,G.part].map(crop),A=new Float32Array(n),B=new Float32Array(n),C=new Float32Array(n),R=new Float32Array(n).fill(1),px=r=>Math.max(1,Math.round(r*scale));
+  const W=x1-x0+1,H=y1-y0+1,n=W*H,scale=G.scale,crop=a=>{const o=new a.constructor(n);for(let j=0;j<H;j++)o.set(a.subarray((y0+j)*G.W+x0,(y0+j)*G.W+x1+1),j*W);return o;},[Y,U,V,part]=[Y0,G.U,G.V,G.part].map(crop),A=new Float32Array(n),B=new Float32Array(n),C=new Float32Array(n),R=new Float32Array(n).fill(1),E=new Float32Array(n),px=r=>Math.max(1,Math.round(r*scale));
   let lead=0,lit=0;for(const p of[2,1]){const w=new Float32Array(n),ix=[];for(let i=0;i<n;i++)if(part[i]===p){w[i]=1;ix.push(i);}if(!ix.length)continue;
     const soft=(a,r)=>blur(blur(a,w,W,H,px(r)),w,W,H,px(r)),fine=soft(Y,.4),mid=soft(Y,2.1),big=soft(Y,8);
     // how much brighter than its surroundings, on this mouth's own scale
@@ -32,12 +33,15 @@ export function catchLight(G,Y0){const N=G.W*G.H,out=['gA','gB','gC','gD'].map(k
       const wx=(vnoise(x*.10+seed,y*.16)-.5)*.16+(vnoise(x*.30+seed,y*.26+4)-.5)*.04,wy=(vnoise(x*.12+9,y*.12+seed)-.5)*.26+(vnoise(x*.36+3,y*.2+seed)-.5)*.08;let f=0;for(const[pu,pv,wu,wv,k]of pad){const q=k*bump(u+wx-pu,wu*1.35)*bump(v+wy-pv,wv*1.35);f+=q*(1-f*.6);}
       if(low)f*=1-.5*bump(u-u0*.4+wx*.4,.05);
       const line=clamp((fine[i]/Math.max(1e-4,mid[i])-1)*3.2,-.6,.6)+(vnoise(u*34+seed,v*1.7)-.5)*.5;
+      // creases fan out from the mouth line to the outline; each fades in and out along its length
+      const q=u*(1.12-.2*(1-v))+(vnoise(v*2.6+seed,u*5)-.5)*.035,rg=(k,e,s)=>Math.pow(1-Math.abs(2*vnoise(q*k+s,v*e+s)-1),5),long=smooth(.25,.6,vnoise(u*9+seed,v*2.2+7));
+      E[i]=(.30-rg(19,.9,seed+20)*(.45+.55*long)-rg(43,1.5,seed+60)*.5*(1.2-long)+(vnoise(x*2.1,y*1.6)-.5)*.22)*smooth(0,.10,v)*(1-smooth(.86,.98,v))*(1-smooth(.86,1,a));
       B[i]=keep*(f*(.80+.32*m)+.10*m)*(low?1:.92);C[i]=line*Math.min(1,keep*1.4);}
-    for(const[q,r]of[[A,2.4],[B,.8],[C,.3]]){const b=soft(q,r);for(const i of ix)q[i]=b[i]*(1-smooth(.86,.97,V[i]));}
+    for(const[q,r]of[[A,2.4],[B,.5],[C,.3]]){const b=soft(q,r);for(const i of ix)q[i]=b[i]*(1-smooth(.86,.97,V[i]));}
     // the lower lip is always the main one: the upper is held back until it mirrors clearly less
     const mean=k=>{let s=0,m=0;for(const i of ix)if(Math.abs(U[i])<.5&&V[i]>.3&&V[i]<.8){s+=Math.max(0,B[i]*k-.38);m++;}return s/(m||1);};if(low)lit=mean(1);else{let k=1;while(k>.45&&mean(k)>lit*.42)k-=.03;for(const i of ix)B[i]*=k;}}
-  [A,B,C,R].forEach((a,k)=>{for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(part[j*W+i])out[k][(y0+j)*G.W+x0+i]=a[j*W+i];});return G;}
+  [A,B,C,R,E].forEach((a,k)=>{for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(part[j*W+i])out[k][(y0+j)*G.W+x0+i]=a[j*W+i];});return G;}
 /** Neutral light mirrored by a clear film at one pixel. a, b, c: the maps above; gl gloss, fill how far the film levels the lip lines, both 0–1.
     With little gloss the light is spread wide and thin; with more it gathers into brighter, better defined patches. Nothing switches on at a point. */
-export function shine(a,b,c,gl,fill){const g2=gl*gl,P=smooth(.25,1,gl),f=b+c*(.36*(1-fill)+.09),w=.34-.18*P,t=.60-.13*P,main=smooth(t-w,t+w,f),core=smooth(t-.05,t+.42,f);
+export function shine(a,b,c,gl,fill,e=0){const g2=gl*gl,P=smooth(.25,1,gl),f=b+c*(.36*(1-fill)+.09)+e*(.05+.16*(1-fill)),w=.34-.235*P,t=.60-.13*P,main=smooth(t-w,t+w,f),core=smooth(t-.05,t+.42,f);
   return a*(.012*gl+.05*g2)+main*(.05*gl+(.15+.62*core)*g2*gl)+smooth(.12,.55,c)*a*a*.13*gl*(1-fill)*smooth(.25,.6,gl);}

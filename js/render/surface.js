@@ -88,7 +88,7 @@ export class Surface{
   /** Wetness fades: matte and stain formulas lose their wet look. */
   dry(k=.93){const w=this.f[WT],W=this.W;let x0=1e9,x1=-1,y0=1e9,y1=-1;for(let i=0;i<w.length;i++)if(w[i]>.004){w[i]=w[i]<.08?0:w[i]*k;const x=i%W,y=i/W|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;y1=y;}if(x1<0)return false;const r=this.rect;this.mark(x0,y0,x1,y1);this.rect=r;return true;}
   // ---- shading ----
-  render(bare=false,to=null){const clip=this.clip,gA=this.gA,gB=this.gB,gC=this.gC,gD=this.gD,D=to?[0,0,this.W-1,this.H-1]:this.dirty;if(!D)return this.cv;if(!to)this.dirty=null;const o=to||this.img.data,W=this.W,f=this.f,lt=this.lit,[lx,ly]=this.L,cx=lx*.62,cy=ly*.62,tl=this.tilt,[F0,F1]=this.nc>BASE?this.fl:[],big=this.lips?1:.7,rim=this.rim,out=this.out,ew=(EDGES[EDGE.style]||EDGES.natural)[2],es=.5+EDGE.soft;
+  render(bare=false,to=null){const clip=this.clip,gA=this.gA,gB=this.gB,gC=this.gC,gD=this.gD,gE=this.gE,D=to?[0,0,this.W-1,this.H-1]:this.dirty;if(!D)return this.cv;if(!to)this.dirty=null;const o=to||this.img.data,W=this.W,f=this.f,lt=this.lit,[lx,ly]=this.L,cx=lx*.62,cy=ly*.62,tl=this.tilt,[F0,F1]=this.nc>BASE?this.fl:[],big=this.lips?1:.7,rim=this.rim,out=this.out,ew=(EDGES[EDGE.style]||EDGES.natural)[2],es=.5+EDGE.soft;
     for(let y=D[1];y<=D[3];y++)for(let x=D[0];x<=D[2];x++){const i=y*W+x,p=i*4,al=this.alpha[i];if(al<=0){o[p+3]=0;continue;}const m=bare?0:f[M][i];let st=bare?0:f[S][i];const nx=this.nx[i],ny=this.ny[i],wr=this.wr[i];let r,g,b;const a0=this.alb[i*3],a1=this.alb[i*3+1],a2=this.alb[i*3+2];let cut=1,veil=0,l0=this.light[i*3],l1=this.light[i*3+1],l2=this.light[i*3+2],sp=this.spec[i];
       if(st>.004){const im=m>.001?1/m:0;
         // cover depends on the distance to the lip outline only, so more coats never harden the edge again
@@ -97,13 +97,13 @@ export class Surface{
         // sheer films let more of the lip through; blurring ones (velvet, tint) also thin out toward the outline, on the lip itself
         const clear=f[TR][i]*im;if(gA){const fe=smooth(.088,.135,f[FE][i]*im),d=rim?rim[i]:this.V[i]*.4;const th=1-fe*.62*(1-smooth(0,.20+.16*clear,d));st*=(1-.44*clear)*th;vl*=clamp(1.6*th-.6);}
         const q0=1/st,k0=f[0][i]*q0,k1=f[1][i]*q0,k2=f[2][i]*q0,open=Math.exp(-st*(1+wr*.35*(1-gl)));r=1+k0-Math.sqrt(k0*k0+2*k0);g=1+k1-Math.sqrt(k1*k1+2*k1);b=1+k2-Math.sqrt(k2*k2+2*k2);r+=(a0-r)*open;g+=(a1-g)*open;b+=(a2-b)*open;
-        let tw=.20*(1-gl)*pres*(1-.8*vl)-.16*fill,ev=0;if(gA){const k=smooth(.76,.92,this.V[i]);tw=lerp(.10*(1-sm)*pres,.2*pres,k);ev=sm*.92*(1-k);}const tx=(1+wr*tw)/(1+(gD?(gD[i]-1)*ev:0)); // a film fills the lip lines, but the line between the lips keeps its own shadow
+        let tw=.20*(1-gl)*pres*(1-.8*vl)-.16*fill,ev=0;if(gA){const k=smooth(.76,.92,this.V[i]);tw=lerp(.10*(1-sm)*pres,.2*pres,k);ev=sm*.7*(1-k);}const tx=(1+wr*tw+(gE?gE[i]*pres*(.34-.24*sm):0))/(1+(gD?(gD[i]-1)*ev:0)); // a film fills the lip lines, but the line between the lips keeps its own shadow
         l0*=tx;l1*=tx;l2*=tx;
         // powder evens out the light and the shine of the bare lip; the shadow between the lips stays
         if(vl>.01){const q=vl*(l1>1?.62:.42*smooth(.45,.8,l1));l0+=(1-l0)*q;l1+=(1-l1)*q;l2+=(1-l2)*q;}
         const nq=nx+this.wx[i]*.55*(1-fill*.72),nr=ny,hx=nq-cx,hy=nr-cy,d2=hx*hx+hy*hy;
         if(gA){// lips: three soft reflections taken from this very mouth; the ceiling keeps them clear of pure white
-          const A=gA[i],deep=clamp(.62*ju+.38*gl*gl)*body,w=.86*(1-Math.exp(-shine(A,gB[i],gC[i],gl,sm)*body/.86));sp=lerp(sp,w,pres);veil=pres*cut*.55;
+          const A=gA[i],deep=clamp(.62*ju+.38*gl*gl)*body,w=.86*(1-Math.exp(-shine(A,gB[i],gC[i],gl,sm,gE[i])*body/.86));sp=lerp(sp,w,pres);veil=pres*cut*.55;
           // depth of a clear layer: rounder light and shade, and colour that looks richer where the layer is thick. Hue stays
           const q=1+pres*(.05*(1-vl)*A+.10*gl*(A-.35))+deep*.42*(A-.42);l0*=q;l1*=q;l2*=q;
           if(deep>.02){const y=.2126*r+.7152*g+.0722*b,k=1+.22*deep;r=Math.max(r*.3,y+(r-y)*k);g=Math.max(g*.3,y+(g-y)*k);b=Math.max(b*.3,y+(b-y)*k);}}
