@@ -10,6 +10,8 @@ export const STYLES={full:['Tô kín môi','Full lips'],gradient:['Lòng môi đ
 export const TYPES={color:['Chọn màu','A colour'],both:['Màu và chất son','Colour and texture'],odd:['Yêu cầu đặc biệt','Unusual request'],custom:['Trộn son mang đến','Mix my lipsticks']};
 /** How often each kind of request comes in, in percent. Every one has a colour code; three in ten (both) also name a texture. */
 export const CLASS={color:60,both:30,odd:10};
+/** Any request may also ask for sparkle or pearl, this often, in percent. The kind and its tint are random. */
+export const SPARKLE=15;
 /** Conditions: test runs on the finished formula. margin keeps the hidden recipe safely inside. */
 export const CONDS={
 noglit:{vi:'không có nhũ',en:'no glitter',ok:(f,a)=>a.props.shimmer<8&&a.props.metal<12},noorange:{vi:'không ánh cam',en:'no orange tone',ok:(f,a)=>{const h=Math.atan2(a.bulkLab[2],a.bulkLab[1])*180/Math.PI;return!(h>38&&h<85);}},
@@ -40,23 +42,23 @@ function cook(r,lab,base,near=1.2){const K=[...base.filter((b,i)=>base.indexOf(b
   let n=best.n,low=3;while(low&&n.every(v=>v%(1<<(4-low))===0))low--;const steps=[];for(let bit=low;bit>=0;bit--){const w=1<<(3-bit);K.forEach((k,i)=>{const c=bit?n[i]/w&1:n[i]>>3;for(let j=0;j<c;j++)steps.push(['add',k]);});if(bit&&steps.length)steps.push(['half']);}
   return{f:at(n),steps,e:best.e};}
 const cap=s=>s[0].toUpperCase()+s.slice(1);
-export function makeOrder(seed,hist=[],opts={}){const r=rng(seed),recent=hist.slice(-30),type=opts.type||wpick(r,Object.entries(CLASS)),odd=type==='odd';let best=null;
+export function makeOrder(seed,hist=[],opts={}){const r=rng(seed),recent=hist.slice(-30),type=opts.type||wpick(r,Object.entries(CLASS)),odd=type==='odd',glow=type!=='custom'&&r()<SPARKLE/100;let best=null;
   const fresh=(k,v,n)=>!recent.slice(-n).some(h=>h[k]===v);
   for(let tries=0;tries<40;tries++){const list=odd?ODD:SHADES,free=list.filter(s=>fresh('shade',s.en,odd?20:14)),shade=wpick(r,(free.length?free:list).map(s=>[s,s.w||1]));
     // texture: only some people care, and they name it
     const tex=type==='both'?wpick(r,TEX.map(t=>[t,fresh('tex',t[1],3)?t[3]:.3])):null,base=tex?tex[2]:[pick(r,CORE)];
     let want=draw(r,shade,odd?.8:1);const made=cook(r,want.lab,base);let{f,steps}=made,given=null;if(made.e>1.5)continue;
-    if(odd&&shade.glit){const id=pick(r,EFFECTS).id;for(let i=0;i<2;i++)steps.push(['add',id]);f=newFormula('liquid',replay(steps));}
+    const glit=glow||!!(odd&&shade.glit);if(glit){const id=pick(r,EFFECTS).id;for(let i=0;i<2;i++)steps.push(['add',id]);f=newFormula('liquid',replay(steps));}
     if(type==='custom'){const more=()=>cook(r,draw(r,wpick(r,SHADES.map(s=>[s,s.w]))).lab,[pick(r,CORE)]).f,other=more(),third=more(),all=[f,other,third].map(q=>({...q,form:formsFor(q)[0]||'liquid'}));f=newFormula('liquid');for(const q of all.slice(0,2))pour(f,q,(1+Math.floor(r()*3))*total(q)/gramsIn(q.parts));steps=null;
       given=all.map((q,i)=>({id:'given'+i,given:true,f:q})).sort(()=>r()-.5);given.forEach((g,i)=>g.name='#'+(i+1));}
     const fit=formsFor(f);if(!fit.length)continue;f.form=fit.includes('liquid')?'liquid':fit[0];
-    const a=analyse(f),p=a.props;if(!steps||shade.glit)want={hex:a.bulkHex,lab:a.bulkLab};const lab=want.lab,near=odd?shade:SHADES.reduce((q,s)=>deltaE(s.lab,lab)<deltaE(q.lab,lab)?s:q);if(recent.slice(-3).some(h=>deltaE(h.lab,lab)<6)&&tries<30)continue;
+    const a=analyse(f),p=a.props;if(!steps||glit)want={hex:a.bulkHex,lab:a.bulkLab};const lab=want.lab,near=odd?shade:SHADES.reduce((q,s)=>deltaE(s.lab,lab)<deltaE(q.lab,lab)?s:q);if(recent.slice(-3).some(h=>deltaE(h.lab,lab)<6)&&tries<30)continue;
     const o={id:'O'+seed.toString(36),seed,type,cls:odd?'odd':type==='both'?'both':type==='custom'?'custom':'color',form:null,recipe:f,...(steps?{steps}:{}),conds:[],style:'full',color:{hex:want.hex,lab,free:0,rnd:1,show:'hex',name:[near.vi,near.en]}};
     if(tex)o.tex={keys:['gloss','visc'],free:13,props:{gloss:Math.round(p.gloss*10)/10,visc:Math.round(p.visc*10)/10}};
-    if(odd&&shade.glit){const g=EFFECTS.find(g=>f.parts[g.id]);o.effect={shimmer:Math.round(p.shimmer),metal:Math.round(p.metal),rgb:a.glitter,free:16,name:[g.vi.toLowerCase(),g.en.toLowerCase()]};}
+    if(glit){const g=EFFECTS.find(g=>f.parts[g.id]);o.effect={shimmer:Math.round(p.shimmer),metal:Math.round(p.metal),rgb:a.glitter,free:16,name:[g.vi.toLowerCase(),g.en.toLowerCase()]};}
     // words: one line, no riddles; the code stands next to it
     const lines=tex?LINES_T:LINES,li=lines.map((_,i)=>i).filter(i=>fresh('line',(tex?'t':'c')+i,tex?3:7)),i=pick(r,li.length?li:[0]),say=e=>type==='custom'?(e?'Mix these lipsticks of mine into this colour, please.':'Trộn mấy cây son này thành màu này giúp mình nhé.'):odd?shade.say[e]:lines[i][e].replace('{c}',e?near.en:near.vi).replace('{C}',cap(e?near.en:near.vi)).replace('{t}',tex?tex[e]:'');
-    if(given){o.given=given;o.color.name=['màu mới','new shade'];}o.say={vi:say(0),en:say(1)};o.client=makeClient(r,recent.slice(-10).map(h=>h.base));o.level={color:1,both:2,odd:3,custom:4}[type]||1;
+    if(given){o.given=given;o.color.name=['màu mới','new shade'];}o.say={vi:say(0),en:say(1)};if(glow&&!shade.glit){o.say.vi+=` Thêm ${o.effect.name[0]} nhé.`;o.say.en+=` With ${o.effect.name[1]}, please.`;}o.client=makeClient(r,recent.slice(-10).map(h=>h.base));o.level={color:1,both:2,odd:3,custom:4}[type]||1;
     o.hist={lab,shade:near.en,type,tex:tex?.[1],line:(tex?'t':'c')+i,base:o.client.base,name:o.client.name};best=o;break;}
   return best||makeOrder((seed*48271+11)%2147483647,hist.slice(-3),opts);}
 export const freshSeed=()=>{const a=new Uint32Array(1);globalThis.crypto.getRandomValues(a);return a[0]%2147483646+1;};
