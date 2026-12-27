@@ -12,8 +12,8 @@ const o={size:1,press:.6,amount:1},cov=(s,f)=>{let a=0,n=0;for(let i=0;i<s.n;i++
 const paint=(s,p,tool='doe',from=-1,to=1,pass=1)=>{const l={hw:62};s.startStroke(tool);for(let k=0;k<pass;k++)for(const y of[-32,-26,-20,-13,-8,-4,3,8,13,18,24,30,36,41]){let a=MX+from*l.hw,b=MX+to*l.hw;for(let i=0;i<20;i++)s.stroke(a+(b-a)*i/20,MY+y,a+(b-a)*(i+1)/20,MY+y,tool,o,p);}};
 const red=P({matte:8,red:.5});
 // `node tests/makeup.mjs faces 0 10` checks portraits 0–9, `node tests/makeup.mjs` the painting itself
-const[part,A,B]=[process.argv[2],+process.argv[3]||0,+process.argv[4]||20];
-if(part==='faces'){T('20 clients, all with data',CLIENTS.length===20&&PEOPLE.length===20&&PEOPLE.every((p,i)=>p.id===CLIENTS[i].id));let worst=0,leak=0,show=0,cover=1,hi=0;
+const[part,A,B]=[process.argv[2],+process.argv[3]||0,+process.argv[4]||25];
+if(part==='faces'){T('25 clients, all with data',CLIENTS.length===25&&PEOPLE.length===25&&PEOPLE.every((p,i)=>p.id===CLIENTS[i].id));let worst=0,leak=0,show=0,cover=1,hi=0;
  for(let k=A;k<B;k++){const s=mk(k,1.2);for(let i=0;i<s.n;i++)if(s.mask[i]>0&&i%7===0)for(let c=0;c<3;c++)worst=Math.max(worst,Math.abs(255*toGam(s.alb[i*3+c]*s.light[i*3+c]+s.spec[i])-s.px[i*4+c]));s.render();for(let i=0;i<s.n;i++)show=Math.max(show,s.img.data[i*4+3]);
   s.startStroke('finger');for(let y=-40;y<=48;y+=8)for(let i=0;i<3;i++)s.stroke(MX-84+i*56,MY+y,MX-28+i*56,MY+y,'finger',{...o,press:1},red);for(let i=0;i<8;i++)s.tick();s.render();let c=0,n=0;for(let i=0;i<s.n;i++){if(s.out[i]>2.4&&s.img.data[i*4+3])leak++;if(s.part[i]){n++;c+=s.f[M][i]>.04;}}cover=Math.min(cover,c/n);}
  {let holes=0,thin=1,same=1,png=0,big=0;const seen=new Set();for(let k=A;k<B;k++){const c=CLIENTS[k],s=mk(k,1.6);seen.add(c.lipPath);let u=0,x=0;for(let i=0;i<s.n;i++){const a=s.pm[i*4+3]>127,b=s.out[i]===0;u+=a||b;x+=a&&b;}same=Math.min(same,x/u);
