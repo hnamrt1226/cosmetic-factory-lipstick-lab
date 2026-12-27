@@ -1,5 +1,5 @@
 // Offline support: fresh files when online, the last good copy when not.
-const V='lipstick-lab-8',FILES=[
+const V='lipstick-lab-9',FILES=[
 'index.html',
 'manifest.webmanifest',
 'assets/icon-192.png',
@@ -85,4 +85,5 @@ const V='lipstick-lab-8',FILES=[
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(['./',...FILES].map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('lipstick-lab-')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
-  e.respondWith(fetch(r).then(a=>{if(a.ok){const c=a.clone();e.waitUntil(caches.open(V).then(k=>k.put(r,c)));}return a;}).catch(async()=>await caches.match(r,{ignoreSearch:true})||(r.mode==='navigate'?caches.match('./'):Response.error())));});
+  // code is always checked with the server, so an update never runs half old and half new
+  const code=/(\/|\.(js|css|html))$/.test(new URL(r.url).pathname);e.respondWith(fetch(r,code?{cache:'no-cache'}:undefined).then(a=>{if(a.ok){const c=a.clone();e.waitUntil(caches.open(V).then(k=>k.put(r,c)));}return a;}).catch(async()=>await caches.match(r,{ignoreSearch:true})||(r.mode==='navigate'?caches.match('./'):Response.error())));});
