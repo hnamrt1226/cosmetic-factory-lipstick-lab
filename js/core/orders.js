@@ -6,8 +6,8 @@ import{SHADES,ODD,LINES,LINES_T,TEX}from'../data/words.js';
 import{analyse,validate,formsFor,newFormula,total,pour}from'./formula.js';
 import{rng,hexToLab,labToLin,linToHex,deltaE}from'./color.js';
 for(const n of[...SHADES,...ODD])n.lab=hexToLab(n.hex);
-/** Where many shades crowd together (reds, roses, browns) each comes up less often, so orders spread over the whole range of colours. */
-for(const S of[SHADES,ODD])for(const n of S)n.p=(n.w||1)/Math.pow(S.reduce((t,q)=>t+(q.w||1)*Math.exp(-((deltaE(q.lab,n.lab)/20)**2)),0),.45);
+/** Where many shades crowd together (reds, roses, browns) each comes up less often, so orders spread over the whole range of colours. Reds keep a place of their own: this is lipstick. */
+for(const S of[SHADES,ODD])for(const n of S)n.p=(n.vi.startsWith('đỏ')?2.6:1)*(n.w||1)/Math.pow(S.reduce((t,q)=>t+(q.w||1)*Math.exp(-((deltaE(q.lab,n.lab)/20)**2)),0),.45);
 /** How different an order has to look from the ones before it: a lot from the last three, clearly from the last eight. */
 export const APART=[[3,24],[8,12]];
 const clash=(lab,past,k=1)=>APART.some(([n,d])=>past.slice(-n).some(h=>h.lab&&deltaE(h.lab,lab)<d*k));
