@@ -1,5 +1,5 @@
 // Offline support: fresh files when online, the last good copy when not.
-const V='lipstick-lab-17',FILES=[
+const V='lipstick-lab-18',FILES=[
 'index.html',
 'manifest.webmanifest',
 'assets/icon-192.png',
@@ -30,6 +30,11 @@ const V='lipstick-lab-17',FILES=[
 'assets/lipstudio/faces/23.png',
 'assets/lipstudio/faces/24.png',
 'assets/lipstudio/faces/25.png',
+'assets/lipstudio/faces/26.png',
+'assets/lipstudio/faces/27.png',
+'assets/lipstudio/faces/28.png',
+'assets/lipstudio/faces/29.png',
+'assets/lipstudio/faces/30.png',
 'assets/lipstudio/masks/01.png',
 'assets/lipstudio/masks/02.png',
 'assets/lipstudio/masks/03.png',
@@ -55,6 +60,11 @@ const V='lipstick-lab-17',FILES=[
 'assets/lipstudio/masks/23.png',
 'assets/lipstudio/masks/24.png',
 'assets/lipstudio/masks/25.png',
+'assets/lipstudio/masks/26.png',
+'assets/lipstudio/masks/27.png',
+'assets/lipstudio/masks/28.png',
+'assets/lipstudio/masks/29.png',
+'assets/lipstudio/masks/30.png',
 'css/style.css',
 'js/audio/sfx.js',
 'js/core/color.js',

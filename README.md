@@ -30,7 +30,7 @@ Mọi thứ được lưu trong trình duyệt. Ảnh dùng để lấy màu ch�
 
 ## Chân dung khách
 
-25 chân dung nằm trong `assets/lipstudio`: `faces` là ảnh gốc, `masks` là vùng môi, `customers.json` giữ đường viền môi riêng của từng người. Trong game, vùng tô được dựng từ `lipPath` nên phóng to vẫn sắc: phủ kín tới hết đường viền, chỉ mềm dần một đoạn ngắn ra ngoài. Ảnh gốc không bị sửa. `js/render/photo.js` tách ánh sáng và vân môi từ ảnh để vẽ lớp son ở canvas riêng.
+30 chân dung nằm trong `assets/lipstudio`: `faces` là ảnh gốc, `masks` là vùng môi, `customers.json` giữ đường viền môi riêng của từng người. Trong game, vùng tô được dựng từ `lipPath` nên phóng to vẫn sắc: phủ kín tới hết đường viền, chỉ mềm dần một đoạn ngắn ra ngoài. Ảnh gốc không bị sửa. `js/render/photo.js` tách ánh sáng và vân môi từ ảnh để vẽ lớp son ở canvas riêng.
 
 ## Màu
 

@@ -1,4 +1,4 @@
-// 25 clients. Portrait, lip mask and lip outline come from assets/lipstudio/customers.json under the same id;
+// 30 clients. Portrait, lip mask and lip outline come from assets/lipstudio/customers.json under the same id;
 // here: name, skin and natural lip colour (measured from the portrait) and favourite case.
 const C=(id,name,skin,lip,wish)=>({id,base:id,name,skin,lip:[lip,.2],wish});
 export const CLIENTS=[
@@ -26,7 +26,12 @@ C('21','Ha Eun','#DDB5A9','#A96561','ballet'),
 C('22','Yuki','#E2BFB6','#B77270','silver'),
 C('23','Nalani','#DFAF9B','#A8645C','crystal'),
 C('24','Momo','#E3BDB2','#B5716B','y2k'),
-C('25','Mei Lin','#DDB7A9','#AE6B66','milky')];
+C('25','Mei Lin','#DDB7A9','#AE6B66','milky'),
+C('26','Astrid','#D5A793','#BA7C72','rosegold'),
+C('27','Luana','#D59F87','#9E6051','ballet'),
+C('28','Adaeze','#875A48','#65403B','silver'),
+C('29','Soraya','#D19B82','#9A5A52','crystal'),
+C('30','Saoirse','#DCAE9A','#B06B65','y2k')];
 export const CLIENT=Object.fromEntries(CLIENTS.map(c=>[c.id,c]));
 /** Shape used to sculpt the bare-lip samples of the swatch studio. */
 export const LIP_SAMPLE={skin:'#F6DCD0',lip:['#D98C8E',.1],lips:{hw:68,up:20,lo:27,bow:.3,p:.24,gap:0,curve:3,soft:.35},face:{w:176,jaw:.60,chin:758,cheek:1},nose:{w:27,len:0}};

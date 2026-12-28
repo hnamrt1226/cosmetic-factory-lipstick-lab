@@ -1,8 +1,8 @@
 // Client portraits: the original pictures, their lip masks, and a paintable lip layer that sits on top.
 // Canvas layers, bottom to top: backdrop → untouched photo → lipstick film (cut by the mask) → room light → cursor.
 import{MX,MY}from'../core/lips.js';import{Surface,vnoise}from'./surface.js';import{clamp,lerp,smooth}from'../core/color.js';import{blur,catchLight}from'./gloss.js';
-/** The part of every face that can carry paint: all 25 mouths with a little room around them. */
-export const ZONE={x:302,y:594,w:196,h:120},UNIT=1.46; // face units per photo pixel
+/** The part of every face that can carry paint: all 30 mouths with a little room around them. */
+export const ZONE={x:302,y:574,w:196,h:140},UNIT=1.46; // face units per photo pixel
 /** Furthest the paint may ever fade out past the lip outline, in photo pixels. */
 export const REACH=2.6;
 const DIR='assets/lipstudio/',pack={},imgs={},wait={};
@@ -37,15 +37,24 @@ export function photoField(c,px,scale){const W=Math.round(ZONE.w*scale),H=Math.r
   for(let i=0;i<W;i++){const x=ZONE.x+(i+.5)/scale,qx=(x-P.x)/UNIT,u=(x-MX)/hw,a=Math.abs(u);if(a>1.1)continue;const t=P.y+L.top(qx)*UNIT,m=P.y+L.mid(qx)*UNIT,b=P.y+L.bot(qx)*UNIT,env=Math.pow(Math.max(0,1-a*a),.55);
     for(let j=0;j<H;j++){const k=j*W+i,y=ZONE.y+(j+.5)/scale,up=y<m;g.U[k]=u;const d=up?y-t:b-y;g.E[k]=Math.min(d*.85,(1-a)*hw*.9);const v=g.V[k]=clamp(d/Math.max(.5,up?m-t:b-m));g.near[k]=up?1:2;if(!core[k])continue;g.part[k]=up?1:2;
       z[k]=up?(m-t)*.46*Math.sin(Math.PI*Math.pow(v,.78)*.86)*env:(b-m)*.5*Math.pow(Math.max(0,Math.sin(Math.PI*Math.pow(v,.88)*.9)),.9)*env;}}
+  // the build of this mouth, in photo pixels: how thick each lip is for its width, where the peaks of the bow sit, how full the sides are
+  const cx=(L.x0+L.x1)/2,half=(L.x1-L.x0)/2,at=u=>cx+u*half,tall=x=>L.bot(x)-L.top(x);let pk=0;for(const s of[-1,1]){let b=1e9,w=0;for(let u=.04;u<.6;u+=.02){const y=L.top(at(s*u));if(y<b-.02){b=y;w=u;}}pk+=w/2;}
+  g.build={up:(L.mid(at(-pk))-L.top(at(-pk))+L.mid(at(pk))-L.top(at(pk)))/2/half,lo:(L.bot(cx)-L.mid(cx))/half,peak:pk,side:(tall(at(-.5))+tall(at(.5)))/2/tall(cx),size:tall(cx)};
+  // the soft rim follows the lip itself: narrow where the lip is thin (corners, thin mouths), wider along a full one
+  g.soft=new Float32Array(W);for(let i=0;i<W;i++){const x=clamp((i+.5-ox)/k,L.x0,L.x1);g.soft[i]=clamp(.55+.45*tall(x)/38,.55,1.25);}
+  const own=(L.y*7.3+half*3.1+g.build.lo*50)%60,deep=Math.pow(clamp(g.build.size/39,.6,1.8),-.3);
   // for the Gradient look only: depth inside the outline in lip heights
   {const{d,h}=inside(core,W,H);for(let i=0;i<W;i++){const x=ZONE.x+(i+.5)/scale,a=Math.abs((x-MX)/hw),m=(P.y+L.mid((x-P.x)/UNIT)*UNIT-ZONE.y)*scale,up=1-.22*Math.exp(-(((a-.2)/.12)**2)),co=1+.5*smooth(.55,.95,a);
-    for(let j=0;j<H;j++){const k=j*W+i;if(d[k]<=0)continue;const w=lerp(up,1.15,smooth(m-h*.08,m+h*.08,j))*co;g.rim[k]=Math.max(0,d[k]-.5)/(h*w)*(1+(vnoise(i/scale*.16,j/scale*.16)-.5)*.34+(vnoise(i/scale*.7,j/scale*.12+50)-.5)*.2);}}}
+    for(let j=0;j<H;j++){const k=j*W+i;if(d[k]<=0)continue;const w=lerp(up,1.15,smooth(m-h*.08,m+h*.08,j))*co;g.rim[k]=Math.max(0,d[k]-.5)/(h*w)*(1+(vnoise(i/scale*.16+own,j/scale*.16)-.5)*.34+(vnoise(i/scale*.7+own,j/scale*.12+50)-.5)*.2)*deep;}}}
   const r=Math.round(6.5*scale),b0=blur(Y,core,W,H,r),B=F(),hi=F();
   for(let i=0;i<n;i++){if(g.mask[i]<=0)continue;hi[i]=Math.min(Math.max(0,Y[i]-b0[i]*1.12)*.85,.9*Math.min(lin[px[i*4]],lin[px[i*4+1]],lin[px[i*4+2]]));B[i]=Y[i]-hi[i];}
   const b=blur(B,core,W,H,r),v=[];for(let i=0;i<n;i+=5)if(core[i])v.push(b[i]);v.sort((p,q)=>p-q);const ref=v[Math.floor(v.length*.72)]||.2;
-  for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i;if(g.mask[k]<=0)continue;const s=Math.max(.02,b[k]/ref),det=B[k]/Math.max(1e-4,b[k]),li=Math.max(.02,Math.sqrt(s)*det),x=ZONE.x+i/scale,y=ZONE.y+j/scale;g.spec[k]=hi[k];
+  // Two natural colours: when the upper lip is far darker than shade alone explains, the rest is pigment. A film hides pigment, so it must not count as shadow.
+  let tone=1,even=0,calm=1;{const s=[0,0,0],m=[0,0,0];let q=0,q2=0,n2=0;for(let i=0;i<n;i++){const p=g.part[i];if(!p||Math.abs(g.U[i])>.7||g.V[i]<.2||g.V[i]>.8)continue;s[p]+=Math.sqrt(Math.max(1e-4,b[i]));m[p]++;const e=B[i]/Math.max(1e-4,b[i])-1;q+=e;q2+=e*e;n2++;}
+    const r=s[1]/(m[1]||1)/(s[2]/(m[2]||1)||1),sd=Math.sqrt(Math.max(0,q2/(n2||1)-(q/(n2||1))**2));even=1-smooth(.695,.72,r);tone=1+even*((.83/r)**2-1);calm=clamp(.115/Math.max(.02,sd),.5,1);g.build.two=r;g.build.lines=sd;}
+  for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i;if(g.mask[k]<=0)continue;let s=Math.max(.02,b[k]/ref);if(even>0){if(g.near[k]===1)s*=lerp(1,tone,smooth(1,.72,g.V[k]));s=lerp(s,Math.pow(s,.6),even);}const det=B[k]/Math.max(1e-4,b[k]),li=Math.max(.02,Math.sqrt(s)*det),x=ZONE.x+i/scale,y=ZONE.y+j/scale;g.spec[k]=hi[k];
     for(let q=0;q<3;q++){const c0=Math.max(.0015,lin[px[k*4+q]]-hi[k]);g.alb[k*3+q]=clamp(c0/li,0,.96);g.light[k*3+q]=c0/g.alb[k*3+q];}
-    g.wr[k]=clamp((det-1)*2.4,-.6,.6)+(vnoise(g.U[k]*hw*.9+(g.part[k]===2?40:0),g.V[k]*1.8)-.5)*.35;
+    g.wr[k]=clamp((det-1)*2.4*calm,-.6,.6)+(vnoise(g.U[k]*hw*.9+(g.part[k]===2?40:0),g.V[k]*1.8)-.5)*.35;
     const gx=clamp((z[k+1]-z[k-1])*.5*scale,-2.4,2.4),gy=clamp((z[k+W]-z[k-W])*.5*scale,-2.4,2.4),il=1/Math.sqrt((gx*gx+gy*gy)*.72+1);g.nx[k]=-gx*.85*il;g.ny[k]=-gy*.85*il;}
   // shape and shadow only: the light is levelled so that its average over the lips is one. A film then shows its own colour, not a darker one.
   {let s=0,m=0;for(let k=0;k<n;k++)if(core[k]&&g.alb[k*3+1]>0){s+=g.light[k*3+1];m++;}const q=m?s/m:1;for(let k=0;k<n;k++)if(g.mask[k]>0)for(let c=0;c<3;c++){const v=Math.min(.96,g.alb[k*3+c]*q),l=g.alb[k*3+c]*g.light[k*3+c];g.alb[k*3+c]=v;g.light[k*3+c]=v>0?l/v:0;}}
