@@ -42,6 +42,51 @@ nude hồng|pink nude|D8A79E|3
 nude be|beige nude|CFA088|2
 dâu tằm|mulberry|7E2B52|2
 mận chín|ripe plum|5E2340|2
+hồng neon|neon pink|FF4FA0|3
+hồng magenta|magenta pink|C2187F|3
+tím hoa lan|orchid purple|B857A6|3
+tím lavender|soft lavender|B79AD6|3
+tím pastel|pastel lilac|D8B4E2|2
+tím violet|violet|7A4BB0|3
+tím nho|grape purple|5A2E7A|3
+tím than|ink plum|43204A|2
+cam vàng|golden orange|F2A03C|3
+vàng mơ|apricot|F5C284|2
+nâu cà phê|coffee brown|3E241E|3
+đỏ lựu|pomegranate red|9E1030|3
+đỏ nhung|velvet red|8E1B2A|3
+đỏ ớt|chilli red|E03020|3
+đỏ hoa hồng|rose red|C41E4A|3
+đỏ cà chua|tomato red|E8503A|3
+đỏ rượu hồng|rosé red|C96A6A|2
+đỏ hạt điều|annatto red|B23A22|2
+hồng anh đào|cherry blossom pink|F6BFD0|3
+hồng sen|lotus pink|E0649A|3
+hồng kẹo bông|cotton candy pink|FF9CC8|3
+hồng dưa hấu|watermelon pink|F2566A|3
+hồng bưởi|grapefruit pink|F58A80|2
+hồng thạch anh|rose quartz|E8B4B8|2
+hồng tường vi|wild rose pink|C2577E|3
+hồng khói|smoky pink|A9808A|3
+cam hoàng hôn|sunset orange|F26A3A|3
+cam dưa lưới|cantaloupe orange|FFB27A|3
+cam quýt|tangerine|F98A2B|3
+cam mật ong|honey orange|D98A3A|3
+cam bí đỏ|pumpkin orange|D9682A|2
+nâu quế|cinnamon brown|9C5A34|3
+nâu hạt dẻ|chestnut brown|6E3B28|3
+nâu gỗ gụ|mahogany|5A2A22|3
+nâu ca cao|cocoa brown|7B5546|3
+nâu cappuccino|cappuccino brown|B58E76|3
+nâu đường đen|brown sugar|8A4A22|2
+nude sữa|milky nude|E8C4B0|3
+nude cát|sand nude|D4B08C|3
+nude hạnh nhân|almond nude|C89878|3
+tím sim|rose myrtle purple|8A3A7A|3
+tím việt quất|blueberry purple|4E3A78|3
+tím khói|smoky mauve|8E6F8E|3
+tím tử đinh hương|wisteria purple|9A7AC8|3
+tím dâu rừng|wild berry purple|9A2A62|3
 `).map(([vi,en,hex,w])=>({vi,en,hex:'#'+hex,w:+w}));
 /** Short lines for them. {c} the shade, {t} the texture when they care about it. */
 export const LINES=rows(`
@@ -102,6 +147,31 @@ xám cá mập|shark grey|6F7780|Cá mập mời mình đi ăn tối. Mình mu�
 trắng ma|ghost white|EFE8E6|Mình là ma mới, chưa ai sợ. Giúp mình nhợt nhạt hơn chút.|I am a new ghost and nobody is scared. Make me paler.
 xanh kem đánh răng|toothpaste blue|BFE3E6|Nha sĩ khen mình. Mình muốn nhớ mãi khoảnh khắc đó.|My dentist praised me. I want to remember it forever.
 hồng hồng hạc|flamingo pink|F7709A|Mình tập đứng một chân cả tuần rồi. Còn thiếu mỗi màu môi.|I have practised standing on one leg all week. Only the lips are missing.
+xanh dưa leo|cucumber green|7FB26A|Mình đắp mặt nạ dưa leo mà quên gỡ. Thôi tô môi cho đồng bộ.|I forgot to take off my cucumber mask. The lips may as well match.
+xanh ngọc bích|jade green|1FA37C|Bà ngoại cho mình cái vòng ngọc, dặn phải mặc cho hợp.|Grandma gave me a jade bracelet and told me to dress for it.
+xanh chai bia|bottle green|1F5A3C|Mình là cái chai thủy tinh, hôm nay được tái chế thành người.|I am a glass bottle, recycled into a person today.
+xanh ô liu|olive green|8A8A3A|Pizza của mình thiếu ô liu. Mình bù bằng môi.|My pizza came without olives. My lips will make up for it.
+xanh chanh neon|neon lime|C6E83A|Mình chạy bộ ban đêm, xe phải thấy mình từ xa.|I run at night. Cars must see me from far away.
+xanh bạch tuộc|octopus teal|1E8F9A|Mình có tám tay mà chỉ có một cái miệng. Phải làm cho đáng.|I have eight arms and only one mouth. Make it count.
+xanh băng|glacier blue|A9D8EE|Chim cánh cụt mời mình dự tiệc. Quy định trang phục: lạnh.|Penguins invited me to a party. The dress code is cold.
+xanh quần jean|denim blue|4F6D94|Mình mặc nguyên cây jean, còn mỗi cái môi lạc quẻ.|I am in denim from head to toe. Only my lips are off theme.
+xanh tia điện|electric blue|1F6BFF|Mình vừa sạc đầy pin một trăm phần trăm.|I have just been charged to one hundred percent.
+xanh chàm|indigo|2E2A7A|Cầu vồng bị thiếu một màu, người ta gọi mình đi thế.|The rainbow is one colour short. They called me in.
+tím nho khô|raisin purple|4A2438|Mình ngâm bồn hơi lâu. Cho mình màu của trái nho khô.|I stayed in the bath too long. Give me the colour of a raisin.
+tím bạch tuộc nướng|grilled octopus purple|7E3F6B|Mình thề không ăn bạch tuộc nữa. Tô môi để nhớ lời thề.|I swore off grilled octopus. These lips will remind me.
+tím sứa phát sáng|glowing jellyfish purple|9B5DE5|Mình là con sứa. Không não, không xương, chỉ cần môi đẹp.|I am a jellyfish. No brain, no bones, just nice lips.
+vàng phô mai|cheese yellow|F3B93A|Chuột nhà mình kén ăn. Mình làm mồi nhử.|The mouse at home is a picky eater. I am the bait.
+vàng ong mật|bumblebee yellow|E8B40E|Mình xin vào làm ở tổ ong, mai phỏng vấn.|I applied for a job at the beehive. The interview is tomorrow.
+vàng bơ|butter yellow|F5E6A0|Mình muốn tan chảy trên lát bánh mì nóng.|I want to melt on a slice of hot toast.
+cam cá hề|clownfish orange|F5561A|Con mình bị lạc ngoài biển. Mình cần nó nhận ra mẹ.|My kid is lost at sea and has to recognise me.
+nâu đất sét|clay brown|9A6A4A|Mình là bức tượng đất sét, xin đừng cho mình vào lò nung.|I am a clay statue. Please do not put me in the kiln.
+nâu trân châu|bubble tea brown|4A2C1E|Mình là viên trân châu cuối cùng dưới đáy ly.|I am the last pearl at the bottom of the cup.
+nâu gấu ngủ đông|sleepy bear brown|6B4A34|Gấu đây. Ngủ đông xong rồi, giờ mình cần đi hẹn hò.|Bear here. Winter is over and I have a date.
+đỏ cầu chì|warning light red|FF1E1E|Mình là cái đèn báo lỗi. Ai cũng sợ, chẳng ai hiểu.|I am a warning light. Everyone fears me, nobody understands me.
+xám mèo Anh|British cat grey|7C828C|Mèo mình không coi mình là người nhà. Mình thử cách này xem.|My cat does not see me as family. Let me try this.
+xám ánh trăng|moonlight grey|C3C6D2|Mặt trăng xin nghỉ một đêm, mình trực thay.|The moon took the night off. I am covering the shift.
+hồng kẹo cao su|bubblegum pink|FF6FB5|Mình thổi bong bóng to quá, nó nổ dính đầy môi rồi.|I blew a huge bubble and it popped all over my lips.
+hồng tôm luộc|boiled shrimp pink|F79A82|Đầu bếp nhìn mình lạ lắm. Mình phải trà trộn vào đĩa tôm.|The chef is eyeing me. I must blend in with the shrimp.
 hồng bút dạ quang|highlighter pink|F8479B|Sếp hay quên mình có mặt trong phòng họp. Tô nổi mình lên.|My boss forgets I am in the room. Highlight me.
 tím thiên hà|galaxy purple|46327C|Mình mới đi sao Hỏa về, chưa quen trọng lực. Cho mình ít sao nhé.|Just back from Mars, still dizzy. Add some stars, please.|1
 xanh tiên cá lấp lánh|glittering mermaid blue|3C8FB8|Vảy của mình rụng đúng chỗ môi. Cần vá gấp, nhớ lấp lánh.|I lost some scales right on my lips. Patch me up, with sparkle.|1
