@@ -96,11 +96,12 @@ export class Surface{
       if(st>.004){const im=m>.001?1/m:0;
         // cover depends on the distance to the lip outline only, so more coats never harden the edge again
         if(rim){if(!ew){const t=clamp(rim[i]/(.42*(.45+es*.55)));cut=Math.pow(t*t*(3-2*t),.8);}else if(out[i]>0){const w=Math.min(2.4,ew*es*clamp((im?f[FE][i]*im:.08)/.08,.8,1.4)*(gS?gS[x]:1));cut=1-smooth(0,w,out[i]);}}const sp0=sp;
-        let gl=f[G][i]*im,sh=F0?f[SH][i]*im:0,mt=F0?f[MT][i]*im:0;const pres=clamp(m*2.2);let vl=f[VL][i]*im*pres,ju=f[JU][i]*im*pres,wet=clamp(f[WT][i]*im)*(1-gl)*.3*ju;gl=clamp(gl+wet);const fill=pres*gl,body=smooth(.05,1.05,m),sm=f[SM][i]*im*body;
+        let gl=f[G][i]*im,sh=F0?f[SH][i]*im:0,mt=F0?f[MT][i]*im:0;const pres=clamp(m*2.2);let vl=f[VL][i]*im*pres,ju=f[JU][i]*im*pres,wet=clamp(f[WT][i]*im)*(1-gl)*.3*ju;gl=clamp(gl+wet);const fill=pres*gl,body=smooth(.05,1.05,m),sm0=f[SM][i]*im*body;let sm=sm0;
         // sheer films let more of the lip through; blurring ones (velvet, tint) also thin out toward the outline, on the lip itself
-        const clear=f[TR][i]*im;if(gA){const fe=smooth(.088,.135,f[FE][i]*im),d=rim?rim[i]:this.V[i]*.4;const th=1-fe*.62*(1-smooth(0,.20+.16*clear,d));st*=(1-.44*clear)*th;vl*=clamp(1.6*th-.6);}
-        const q0=1/st,k0=f[0][i]*q0,k1=f[1][i]*q0,k2=f[2][i]*q0,open=Math.exp(-st*(1+wr*.35*(1-gl)));r=1+k0-Math.sqrt(k0*k0+2*k0);g=1+k1-Math.sqrt(k1*k1+2*k1);b=1+k2-Math.sqrt(k2*k2+2*k2);r+=(a0-r)*open;g+=(a1-g)*open;b+=(a2-b)*open;
-        let tw=.20*(1-gl)*pres*(1-.8*vl)-.16*fill,ev=0;if(gA){const k=smooth(.76,.92,this.V[i]);tw=lerp(.10*(1-sm)*pres,.2*pres,k);ev=sm*.7*(1-k);}const tx=(1+wr*tw+(gE?gE[i]*pres*(.34-.24*sm):0))/(1+(gD?(gD[i]-1)*ev:0)); // a film fills the lip lines, but the line between the lips keeps its own shadow
+        // a tint is a dye: it soaks in evenly instead of drying in the lip lines, stays a little wet, and is only gently paler toward the outline
+        const clear=f[TR][i]*im,dye=gA?smooth(.2,.75,clear)*(1-clamp(ju*1.6))*(1-smooth(.5,.8,gl))*pres:0,wq=1-.8*dye;if(dye>.01){gl+=dye*.22;sm+=(1-sm)*.62*dye;}if(gA){const fe=smooth(.088,.135,f[FE][i]*im),d=rim?rim[i]:this.V[i]*.4;const th=1-fe*(.62-.26*dye)*(1-smooth(0,.20+.16*clear,d));st*=(1-.44*clear)*th;vl*=clamp(1.6*th-.6);}
+        const q0=1/st,k0=f[0][i]*q0,k1=f[1][i]*q0,k2=f[2][i]*q0,open=Math.exp(-st*(1+wr*.35*(1-gl)*wq));r=1+k0-Math.sqrt(k0*k0+2*k0);g=1+k1-Math.sqrt(k1*k1+2*k1);b=1+k2-Math.sqrt(k2*k2+2*k2);r+=(a0-r)*open;g+=(a1-g)*open;b+=(a2-b)*open;
+        let tw=.20*(1-gl)*pres*(1-.8*vl)-.16*fill,ev=0;if(gA){const k=smooth(.76,.92,this.V[i]);tw=lerp(.10*(1-sm)*pres,.2*pres,k);ev=Math.max(sm*.7,dye*.8)*(1-k);}const tx=(1+wr*tw*wq+(gE?gE[i]*pres*(.34-.24*sm)*wq:0))/(1+(gD?(gD[i]-1)*ev:0)); // a film fills the lip lines, but the line between the lips keeps its own shadow
         l0*=tx;l1*=tx;l2*=tx;
         // powder evens out the light and the shine of the bare lip; the shadow between the lips stays
         if(vl>.01){const q=vl*(l1>1?.62:.42*smooth(.45,.8,l1));l0+=(1-l0)*q;l1+=(1-l1)*q;l2+=(1-l2)*q;}

@@ -136,7 +136,7 @@ body:has(.scr.bench) .toast{top:calc(64px + var(--sat))}@media (min-aspect-ratio
 .swst.stale:not(.open) .zb::after{content:"";position:absolute;z-index:3;right:6px;top:6px;width:9px;height:9px;border-radius:50%;background:#D8803A;box-shadow:0 0 0 2px #fdfaf5}
 .swst:not(.open) .st-line{display:flex;align-items:center;justify-content:center;min-height:28px;font-size:13px;color:var(--mut);white-space:nowrap}.st-line span+span::before{content:"·";margin:0 7px;color:var(--p4);font-weight:400}.st-line b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}.st-line .a b{color:var(--deep)}
 .swst.open{inset:calc(48px + var(--sat)) 0 0}.swst.open~*{visibility:hidden}
-.scale{left:calc(2.2% + 10px);top:18px;bottom:auto;min-height:32px;padding:2px 11px 2px 4px;gap:6px;border-radius:16px;background:#ffffffa8;box-shadow:none}.scale .sw{width:22px;height:22px}.scale b{font:600 14px/1 inherit;font-size:14px}.scale small{display:none}
+.scale{left:calc(2.2% + 6px);top:14px;bottom:auto;min-height:40px;padding:3px 13px 3px 5px;gap:8px;border-radius:14px;background:#ffffffd9;box-shadow:none}.scale .sw{flex:none;width:26px;height:26px}.scale{max-width:calc(95.6% - 72px)}.scale span{min-width:0}.scale b{font:inherit;font-size:15px;font-weight:700;line-height:1.15;color:var(--deep)}.scale small{font-size:11.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.scale b.tn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fullb{display:flex;position:absolute;z-index:3;right:calc(2.2% + 6px);top:14px;width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border-radius:13px;background:#ffffffa8;color:var(--deep)}
 .coach2{top:auto;bottom:20px;padding:5px 13px;font-size:13px}
 .bench .dock{padding:0 0 var(--sab);gap:0;border-radius:16px 16px 0 0}.bench .shelf{padding:0;border-radius:16px 16px 0 0}.bench .subrow{display:none}
@@ -159,3 +159,4 @@ body:has(.scr.bench) .toast{top:auto;bottom:calc(166px + var(--sab))}
 .calib{border-spacing:8px;font-size:11px}.calib small{display:block;white-space:nowrap;color:var(--mut)}.calib td{vertical-align:middle}.mkd .tools.mk .ib .tx{white-space:normal;text-align:center}
 @media (max-width:600px){.mkd .tools.mk .ib .tx{font-size:12.5px}.mkd .prodb{width:60px;font-size:10.5px}}
 .cname{display:grid;gap:1px;line-height:1.2}.cname span{font-size:15px;color:var(--mut)}
+.pcard.tex{position:relative}.pcard.tex.now{box-shadow:0 0 0 2px var(--p4)}.pcard .nowt{position:absolute;top:6px;right:6px;padding:1px 8px;border-radius:9px;background:var(--deep);color:#fff;font-size:11px;font-style:normal}.sheet.notes .pgrid.big{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));margin-top:10px}
