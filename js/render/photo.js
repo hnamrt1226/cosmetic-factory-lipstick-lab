@@ -5,8 +5,8 @@ import{MX,MY}from'../core/lips.js';import{Surface,vnoise}from'./surface.js';impo
 export const ZONE={x:302,y:574,w:196,h:140},UNIT=1.46; // face units per photo pixel
 /** Furthest the paint may ever fade out past the lip outline, in photo pixels. */
 export const REACH=2.6;
-const DIR='assets/lipstudio/',pack={},imgs={},wait={};
-const pic=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('image '+src));i.src=DIR+src;});
+const DIR='assets/lipstudio/',REV='?r=2',/* raise when a portrait changes, so no browser shows an old one with a new outline */pack={},imgs={},wait={};
+const pic=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('image '+src));i.src=DIR+src+REV;});
 export async function loadPack(){const r=await fetch(DIR+'customers.json',{cache:'no-cache'});if(!r.ok)throw new Error('customers.json');for(const c of await r.json())pack[c.id]=c;}
 export const ready=id=>!!imgs[id];
 /** Loads one client's portrait, once. The lip mask is worked out from that client's own lipPath, so it is sharp at any zoom. */
