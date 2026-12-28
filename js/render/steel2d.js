@@ -9,7 +9,7 @@ export class Steel2D{
   setPalette(p){this.pal=p;const W=p.W*Q,H=p.H*Q,mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c;};this.base=mk();this.top=mk();this.steel=new Float32Array(W*H);const x=this.base.getContext('2d'),im=x.createImageData(W,H);
     let row=.5;for(let j=0;j<H;j++){row=row*.5+Math.random()*.5;for(let i=0;i<W;i++){const u=i/H,v=j/H,d=u*.72+v*.55,b=(.80+.10*Math.sin(d*4.1+.7)+.07*Math.sin(d*9.3+2)+.03*Math.sin(u*3-v*5)+(row-.5)*.03+(Math.random()-.5)*.012)*.93,k=j*W+i;this.steel[k]=b;const g=G(b);im.data[k*4]=g;im.data[k*4+1]=g;im.data[k*4+2]=g;im.data[k*4+3]=255;}}
     x.putImageData(im,0,0);x.strokeStyle='#ffffffb0';x.lineWidth=5;x.beginPath();x.roundRect(2.5,2.5,W-5,H-5,38);x.stroke();x.strokeStyle='#6f737c66';x.lineWidth=1.5;x.beginPath();x.roundRect(6,6,W-12,H-12,35);x.stroke();
-    p.dirty=[0,0,p.W-1,p.H-1];p.T2.fill(255);p.shade();this.paint([0,0,p.W-1,p.H-1]);}
+    p.dirty=[0,0,p.W-1,p.H-1];p.T2.fill(255);p.sig.fill(-1);p.shade();this.paint([0,0,p.W-1,p.H-1]);}
   paint([x0,y0,x1,y1]){const p=this.pal,W=p.W,H=p.H,M=p.mat,R=p.R0,T=p.T2;x0=Math.max(0,x0-4);y0=Math.max(0,y0-4);x1=Math.min(W-1,x1+4);y1=Math.min(H-1,y1+4);const w=(x1-x0+1)*Q,h=(y1-y0+1)*Q,im=this.top.getContext('2d').createImageData(w,h),D=im.data,SW=W*Q;
     // smoothed height, so ridges look like cream and not like steps
     const sw=x1-x0+3,sh=y1-y0+3,S=new Float32Array(sw*sh);for(let j=0;j<sh;j++)for(let i=0;i<sw;i++){const cx=Math.min(W-1,Math.max(0,x0-1+i)),cy=Math.min(H-1,Math.max(0,y0-1+j)),a=(X,Y)=>M[(Math.min(H-1,Math.max(0,Y))*W+Math.min(W-1,Math.max(0,X)))*4];S[j*sw+i]=(a(cx,cy)*4+(a(cx-1,cy)+a(cx+1,cy)+a(cx,cy-1)+a(cx,cy+1))*2+a(cx-1,cy-1)+a(cx+1,cy-1)+a(cx-1,cy+1)+a(cx+1,cy+1))/16;}

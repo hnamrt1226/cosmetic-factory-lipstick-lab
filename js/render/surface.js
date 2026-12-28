@@ -31,7 +31,7 @@ export function feelOf(f){const o=[0,0,0,0];for(const[k,w]of baseShare(f))[POWDE
 export function paintOf(f){const a=analyse(f),p=a.props,[vl,ju,sm,tr]=feelOf(f);return{vl,ju,sm,tr,K:a.bands.K,S:a.bands.S,g:p.gloss/100,sh:p.shimmer/100,mt:p.metal/100,gc:a.glitter,sz:a.size,multi:a.multi,app:a.app,cov:p.coverage/100,fe:featherOf(f)};}
 const TILE=40;
 /** Distance between two touches of a tool, as a share of its radius. */
-const GAP=T=>T.erase||T.blur?.3:.26;
+export const GAP=T=>T.blur?.5:T.erase?.3:.26;
 export class Surface{
   /** geo: {W,H,scale,x0,y0, alb,light(3), spec,nx,ny,wr,mask,block,alpha,U,V,part,E, lips:bool} */
   constructor(geo){Object.assign(this,geo);const n=this.n=this.W*this.H;this.f=Array.from({length:CH},()=>new Float32Array(n));this.img=typeof ImageData!=='undefined'?new ImageData(this.W,this.H):{data:new Uint8ClampedArray(n*4)};
@@ -47,7 +47,7 @@ export class Surface{
   begin(){this.act=new Map();this.undoS.push(this.act);this.redoS=[];this.rect=null;let s=0;for(let i=this.undoS.length-1;i>=0;i--){s+=this.undoS[i].size*TILE*TILE*4*this.nc;if(s>6.5e7||this.undoS.length-i>50){this.undoS.splice(0,i+1);break;}}}
   grab(tx,ty){const x=tx*TILE,y=ty*TILE,w=Math.min(TILE,this.W-x),h=Math.min(TILE,this.H-y);return{tx,ty,d:this.f.slice(0,this.nc).map(a=>{const o=new Float32Array(w*h);for(let j=0;j<h;j++)o.set(a.subarray((y+j)*this.W+x,(y+j)*this.W+x+w),j*w);return o;})};}
   touch(x0,y0,x1,y1){if(!this.act)return;const C=Math.ceil(this.W/TILE);for(let ty=Math.max(0,Math.floor(y0/TILE));ty<=Math.min(this.H-1,y1)/TILE;ty++)for(let tx=Math.max(0,Math.floor(x0/TILE));tx<=Math.min(this.W-1,x1)/TILE;tx++){const k=ty*C+tx;if(!this.act.has(k))this.act.set(k,this.grab(tx,ty));}}
-  swap(a){const o=new Map();for(const[k,t]of a){o.set(k,this.grab(t.tx,t.ty));const x=t.tx*TILE,y=t.ty*TILE,w=Math.min(TILE,this.W-x),h=Math.min(TILE,this.H-y);this.f.forEach((a,c)=>{const s=t.d[c];for(let j=0;j<h;j++){const q=(y+j)*this.W+x;if(s)a.set(s.subarray(j*w,j*w+w),q);else if(c<this.nc)a.fill(0,q,q+w);}});this.mark(x,y,x+w,y+h);}this.act=null;this.wetR=null;return o;}
+  swap(a){const o=new Map();for(const[k,t]of a){o.set(k,this.grab(t.tx,t.ty));const x=t.tx*TILE,y=t.ty*TILE,w=Math.min(TILE,this.W-x),h=Math.min(TILE,this.H-y);this.f.forEach((a,c)=>{const s=t.d[c];for(let j=0;j<h;j++){const q=(y+j)*this.W+x;if(s)a.set(s.subarray(j*w,j*w+w),q);else if(c<this.nc)a.fill(0,q,q+w);}});this.mark(x,y,x+w,y+h);}this.act=null;this.wetR=null;this.damp=true;return o;}
   undo(){const a=this.undoS.pop();if(!a)return false;this.redoS.push(this.swap(a));return true;}
   redo(){const a=this.redoS.pop();if(!a)return false;this.undoS.push(this.swap(a));return true;}
   clear(rec=true){if(rec){this.begin();this.touch(0,0,this.W,this.H);}for(const a of this.f)a.fill(0);this.mark(0,0,this.W,this.H);}
@@ -58,13 +58,13 @@ export class Surface{
   stroke(x0,y0,x1,y1,tool,o,paint){const T=TOOLS[tool],r=T.r*(o.size??1)*(1+(paint&&!T.erase&&!T.blur?paint.app.creep*.25:0)),L=Math.hypot(x1-x0,y1-y0),sp=Math.max(.35,r*GAP(T)),n=Math.max(1,Math.ceil(L/sp));const s=this.scale,R=r*s+3;if(!T.erase)this.use(paint);
     this.touch((Math.min(x0,x1)-this.x0)*s-R-4,(Math.min(y0,y1)-this.y0)*s-R-4,(Math.max(x0,x1)-this.x0)*s+R+4,(Math.max(y0,y1)-this.y0)*s+R+4);this.dir=L>.01?[(x1-x0)/L,(y1-y0)/L]:this.dir||[1,0];
     for(let i=1;i<=n;i++){const t=i/n,x=lerp(x0,x1,t),y=lerp(y0,y1,t);this.run=(this.run||0)+L/n;this.dab(x,y,r,T,o,paint,[(x1-x0)/n,(y1-y0)/n]);}
-    this.wet=performance?.now?.()||0;if(paint&&!T.erase)this.creep=paint.app.creep;}
+    this.wet=performance?.now?.()||0;if(paint&&!T.erase){this.creep=paint.app.creep;this.damp=true;}}
   startStroke(tool){this.begin();this.run=0;this.seed=Math.random()*99;}
   dab(x,y,r,T,o,p,d){
     const s=this.scale,cx=(x-this.x0)*s,cy=(y-this.y0)*s,R=r*s,W=this.W,f=this.f,x0=Math.max(0,Math.floor(cx-R)),x1=Math.min(W-1,Math.ceil(cx+R)),y0=Math.max(0,Math.floor(cy-R)),y1=Math.min(this.H-1,Math.ceil(cy+R));if(x1<x0||y1<y0)return;
     const press=o.press??.6,amt=o.amount??1,[ux,uy]=this.dir,hard=clamp((o.hard??T.hard??.4)*(p?1.25-p.app.edge*.75:1),.03,.95),load=p?clamp(1.15-this.run/(T===TOOLS.doe?420:300),.3,1):1;
     if(T.erase){for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const q=Math.hypot(i-cx,j-cy)/R;if(q>=1)continue;const k=j*W+i,e=clamp(T.erase*(.35+press)*clamp((1-q)*2.2)),st=e*(T.erase>.6?.9:.28),a=1-e;const S0=f[S][k];if(S0<=0)continue;let s1=f[ST][k]*(1-st);const s2=Math.max(S0*a,s1),z=s2<.012?0:s2/S0;if(!z)s1=0;f[ST][k]=s1;for(let c=0;c<=S;c++)f[c][k]*=z;const y=f[M][k]*a<.012||!z?0:a;for(let c=M;c<this.nc;c++)if(c!==ST)f[c][k]*=y;}this.mark(x0,y0,x1,y1);return;}
-    if(T.smudge){const w=x1-x0+1,h=y1-y0+1,dx=d[0]*s,dy=d[1]*s,n=w*h,A=this.sm?.n>=n?this.sm:(this.sm={n,t:new Float32Array(n),at:new Int32Array(n),from:new Int32Array(n),fx:new Float32Array(n),fy:new Float32Array(n),w:new Float32Array(n),b:new Float32Array(n)}),{t:tmp,at,from,fx,fy}=A,wt=A.w,wb=A.b,str=T.smudge*(o.blend??.7)*(.5+press*.8),B=Math.max(1,Math.round(R*.16)),bl=(T.blur||0)*(o.blend??.7)*.55,asst=this.assist,mask=this.mask,block=this.block,fm=f[S];let c=0,any=false;
+    if(T.smudge){const w=x1-x0+1,h=y1-y0+1,dx=d[0]*s,dy=d[1]*s,n=w*h,A=this.sm?.n>=n?this.sm:(this.sm={n,t:new Float32Array(n),at:new Int32Array(n),from:new Int32Array(n),fx:new Float32Array(n),fy:new Float32Array(n),w:new Float32Array(n),b:new Float32Array(n)}),{t:tmp,at,from,fx,fy}=A,wt=A.w,wb=A.b,str=1-Math.pow(1-Math.min(.95,T.smudge*(o.blend??.7)*(.5+press*.8)),T.blur?1.67:1),B=Math.max(1,Math.round(R*.16)),bl=(T.blur||0)*(o.blend??.7)*.8,asst=this.assist,mask=this.mask,block=this.block,fm=f[S];let c=0,any=false;
       // where each pixel takes its paint from is the same for every plane, so it is worked out once
       for(let j=0;j<h;j++){const sy=clamp(j-dy,0,h-1.01),b0=sy|0;for(let i=0;i<w;i++){const X=x0+i,Y=y0+j,q2=((X-cx)**2+(Y-cy)**2)/(R*R),k=Y*W+X;if(fm[k]>0)any=true;if(q2>=1||block[k]>.5)continue;const g=(1-q2)*(asst?mask[k]:1);if(g<=0)continue;const sx=clamp(i-dx,0,w-1.01),a0=sx|0;at[c]=k;from[c]=b0*w+a0;fx[c]=sx-a0;fy[c]=sy-b0;wt[c]=clamp(str*g);wb[c]=i>=B&&j>=B&&i<w-B&&j<h-B?clamp(bl*g):0;c++;}}
       if(any)for(let ch=0;ch<this.nc;ch++){if(ch===WT)continue;const a=f[ch],ks=ch===ST?.5:1;for(let j=0;j<h;j++){const r0=(y0+j)*W+x0;tmp.set(a.subarray(r0,r0+w),j*w);}
@@ -75,21 +75,24 @@ export class Surface{
     if(!p)return;const gd=this.guide,base=T.flow*p.app.flow*amt*(.35+press*1.1)*load*.36*GAP(T)/.2,max=p.app.max;const fl=T.flat||1;
     for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const k=j*W+i;if(this.block[k]>.5||this.alpha[k]<.5)continue;let dx=i-cx,dy=j-cy;const al=dx*ux+dy*uy,pe=-dx*uy+dy*ux,q=Math.sqrt((al/fl)**2+pe*pe)/R;if(q>=1)continue;
       let w=clamp((1-q)/(1-hard+.04));w=w*w*(3-2*w);if(this.assist)w*=this.mask[k];if(w<=.002)continue;
-      const st=T.streak*(.35+p.app.grain);if(st>0){const nn=vnoise(pe*.55+this.seed*7,al*.03+this.run*.05);w*=1-st*nn*.9;}
+      const st=T.streak*(.35+p.app.grain);if(st>.045){const nn=vnoise(pe*.55+this.seed*7,al*.03+this.run*.05);w*=1-st*nn*.9;}
       if(p.app.grain>.05)w*=1-p.app.grain*.22*clamp(.5-this.wr[k]*1.2+(hash(i,j)-.5)*.6);
       const cap=gd?Math.min(max,gd[k]*1.02):max;if(cap<.01)continue;const room=1-f[M][k]/cap;if(room<=0)continue;let dm=base*w*room;if(p.streaks){const z=smooth(.35,.65,vnoise(i*.05/s*2.4+pe*.02,j*.16/s*2.4+7));this.deposit(k,dm*(1-z),p.streaks[0]);this.deposit(k,dm*z,p.streaks[1]);}else this.deposit(k,dm,p);}
     this.mark(x0,y0,x1,y1);}
   /** Liquids creep outward for a moment after the stroke. Returns true while something is still changing. */
   tick(dt=16){if(!this.wetR&&this.rect&&this.creep>.12&&this.act){this.wetR=this.rect;this.wetN=Math.round(2+this.creep*3);this.touch(this.rect[0]-4,this.rect[1]-4,this.rect[2]+4,this.rect[3]+4);this.rect=null;}
     let busy=false;if(this.wetR){const[x0,y0,x1,y1]=this.wetR,W=this.W,k=Math.min(.24,this.creep*.3),X0=Math.max(1,x0-2),Y0=Math.max(1,y0-2),X1=Math.min(W-2,x1+2),Y1=Math.min(this.H-2,y1+2);const b=this.block,m=this.mask,as=this.assist,ok=i=>b[i]<.5&&(!as||m[i]>.3);
-      for(let c=0;c<this.nc;c++){if(c===WT||c===SZ)continue;const a=this.f[c];for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const i=y*W+x;if(!ok(i))continue;for(const j of[i+1,i+W])if(ok(j)){const d=(a[i]-a[j])*k;a[i]-=d;a[j]+=d;}}}
+      // which neighbours exchange paint is the same for every plane: right (1), below (2). Bare spots next to bare spots are left out
+      const F=this.f,ms=F[M],ss=F[S],n9=(X1-X0+1)*(Y1-Y0+1),at=this.tk?.length>=n9?this.tk:(this.tk=new Int32Array(n9));let n=0;for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const i=y*W+x;if(ms[i]+ss[i]+ms[i+1]+ss[i+1]+ms[i+W]+ss[i+W]<=1e-5||!ok(i))continue;const q=(ok(i+1)?1:0)|(ok(i+W)?2:0);if(q)at[n++]=i*4+q;}
+      for(let c=0;c<this.nc;c++){if(c===WT||c===SZ)continue;const a=F[c];for(let z=0;z<n;z++){const v=at[z],i=v>>2;if(v&1){const d=(a[i]-a[i+1])*k;a[i]-=d;a[i+1]+=d;}if(v&2){const d=(a[i]-a[i+W])*k;a[i]-=d;a[i+W]+=d;}}}
       const r=this.rect;this.mark(X0,Y0,X1,Y1);this.rect=r;if(--this.wetN<=0)this.wetR=null;busy=true;}
     return busy;}
   /** Wetness fades: matte and stain formulas lose their wet look. */
-  dry(k=.93){const w=this.f[WT],W=this.W;let x0=1e9,x1=-1,y0=1e9,y1=-1;for(let i=0;i<w.length;i++)if(w[i]>.004){w[i]=w[i]<.08?0:w[i]*k;const x=i%W,y=i/W|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;y1=y;}if(x1<0)return false;const r=this.rect;this.mark(x0,y0,x1,y1);this.rect=r;return true;}
+  dry(k=.93){if(!this.damp)return false;const w=this.f[WT],W=this.W;let x0=1e9,x1=-1,y0=1e9,y1=-1;for(let i=0;i<w.length;i++)if(w[i]>.004){w[i]=w[i]<.08?0:w[i]*k;const x=i%W,y=i/W|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;y1=y;}if(x1<0)return this.damp=false;const r=this.rect;this.mark(x0,y0,x1,y1);this.rect=r;return true;}
   // ---- shading ----
-  render(bare=false,to=null){const clip=this.clip,gA=this.gA,gB=this.gB,gC=this.gC,gD=this.gD,gE=this.gE,D=to?[0,0,this.W-1,this.H-1]:this.dirty;if(!D)return this.cv;if(!to)this.dirty=null;const o=to||this.img.data,W=this.W,f=this.f,lt=this.lit,[lx,ly]=this.L,cx=lx*.62,cy=ly*.62,tl=this.tilt,[F0,F1]=this.nc>BASE?this.fl:[],big=this.lips?1:.7,rim=this.rim,out=this.out,ew=(EDGES[EDGE.style]||EDGES.natural)[2],es=.5+EDGE.soft;
-    for(let y=D[1];y<=D[3];y++)for(let x=D[0];x<=D[2];x++){const i=y*W+x,p=i*4,al=this.alpha[i];if(al<=0){o[p+3]=0;continue;}const m=bare?0:f[M][i];let st=bare?0:f[S][i];const nx=this.nx[i],ny=this.ny[i],wr=this.wr[i];let r,g,b;const a0=this.alb[i*3],a1=this.alb[i*3+1],a2=this.alb[i*3+2];let cut=1,veil=0,l0=this.light[i*3],l1=this.light[i*3+1],l2=this.light[i*3+2],sp=this.spec[i];
+  /** ms: stop after about this long and go on with the rest next time, so that no single frame gets stuck. */
+  render(bare=false,to=null,ms=0){const clip=this.clip,gA=this.gA,gB=this.gB,gC=this.gC,gD=this.gD,gE=this.gE,D=to?[0,0,this.W-1,this.H-1]:this.dirty&&[...this.dirty];if(!D)return this.cv;if(!to)this.dirty=null;const stop=ms&&clip&&!to?performance.now()+ms:0,o=to||this.img.data,W=this.W,f=this.f,lt=this.lit,[lx,ly]=this.L,cx=lx*.62,cy=ly*.62,tl=this.tilt,[F0,F1]=this.nc>BASE?this.fl:[],big=this.lips?1:.7,rim=this.rim,out=this.out,ew=(EDGES[EDGE.style]||EDGES.natural)[2],es=.5+EDGE.soft;
+    for(let y=D[1];y<=D[3];y++){if(stop&&(y-D[1])%8===7&&performance.now()>stop){this.dirty=[D[0],y,D[2],D[3]];D[3]=y-1;break;}for(let x=D[0];x<=D[2];x++){const i=y*W+x,p=i*4,al=this.alpha[i];if(al<=0){o[p+3]=0;continue;}const m=bare?0:f[M][i];let st=bare?0:f[S][i];if(clip&&(m<=0&&st<=0||st<=.004&&out[i]>0)){o[p+3]=0;continue;}const nx=this.nx[i],ny=this.ny[i],wr=this.wr[i];let r,g,b;const a0=this.alb[i*3],a1=this.alb[i*3+1],a2=this.alb[i*3+2];let cut=1,veil=0,l0=this.light[i*3],l1=this.light[i*3+1],l2=this.light[i*3+2],sp=this.spec[i];
       if(st>.004){const im=m>.001?1/m:0;
         // cover depends on the distance to the lip outline only, so more coats never harden the edge again
         if(rim){if(!ew){const t=clamp(rim[i]/(.42*(.45+es*.55)));cut=Math.pow(t*t*(3-2*t),.8);}else if(out[i]>0){const w=Math.min(2.4,ew*es*clamp((im?f[FE][i]*im:.08)/.08,.8,1.4));cut=1-smooth(0,w,out[i]);}}const sp0=sp;
@@ -116,7 +119,7 @@ export class Surface{
       }else{r=a0;g=a1;b=a2;}
       if(this.lips&&this.E[i]>0){const c=Math.min(1,this.light[i*3+1]*1.25);sp*=c*c*c;}sp*=lt.s;r*=l0;g*=l1;b*=l2;
       // shine fills only the room each channel has left, so a pale or vivid shade keeps its hue inside the highlight
-      o[p]=g8((r+sp*(1-veil*Math.min(1,r)))*lt.t[0]);o[p+1]=g8((g+sp*(1-veil*Math.min(1,g)))*lt.t[1]);o[p+2]=g8((b+sp*(1-veil*Math.min(1,b)))*lt.t[2]);o[p+3]=255*(clip?clamp((m+st)*40)*cut:al);}
+      o[p]=g8((r+sp*(1-veil*Math.min(1,r)))*lt.t[0]);o[p+1]=g8((g+sp*(1-veil*Math.min(1,g)))*lt.t[1]);o[p+2]=g8((b+sp*(1-veil*Math.min(1,b)))*lt.t[2]);o[p+3]=255*(clip?clamp((m+st)*40)*cut:al);}}
     if(this.lips){const E=this.edges||(this.edges=this.findEdges()),t=[];for(const i of E){const p=i*4,u=p-W*4,d=p+W*4;for(let c=0;c<3;c++)t.push((o[p+c]*2+o[u+c]+o[d+c])/4);}E.forEach((i,k)=>{const x=i%W,y=i/W|0;if(x<D[0]||x>D[2]||y<D[1]||y>D[3])return;for(let c=0;c<3;c++)this.aa===0?0:o[i*4+c]=t[k*3+c];});}
     if(!to&&this.cx)this.cx.putImageData(this.img,0,0,D[0],D[1],D[2]-D[0]+1,D[3]-D[1]+1);return this.cv;}
   findEdges(){const r=[],P=this.part,W=this.W;for(let y=1;y<this.H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if((P[i]===3)!==(P[i-W]===3)||(P[i]===3)!==(P[i+W]===3))r.push(i);}return r;}
@@ -136,5 +139,5 @@ export class Surface{
       r.colorDE=A.length?best:40;r.meanLab=avg(-1);r.targetLab=avg(bl??1);}
     return r;}
   serialize(){let r=[this.W,this.H,0,0];const m=this.f[M],q=this.f[ST];for(let i=0;i<this.n;i++)if(m[i]>.01||q[i]>.01){const x=i%this.W,y=i/this.W|0;r=[Math.min(r[0],x),Math.min(r[1],y),Math.max(r[2],x),Math.max(r[3],y)];}if(r[2]<=r[0])return null;const w=r[2]-r[0]+1,h=r[3]-r[1]+1;return{W:this.W,H:this.H,r,d:this.f.slice(0,this.nc).map(a=>{const o=new Float32Array(w*h);for(let j=0;j<h;j++)o.set(a.subarray((r[1]+j)*this.W+r[0],(r[1]+j)*this.W+r[0]+w),j*w);return o;})};}
-  load(s){if(!s||s.W!==this.W||s.H!==this.H)return;const[x,y,X]=s.r,w=X-x+1;if(s.d.length>BASE)this.nc=CH;s.d.forEach((a,c)=>{for(let j=0;j*w<a.length;j++)this.f[c].set(a.subarray(j*w,j*w+w),(y+j)*this.W+x);});this.dirty=[0,0,this.W-1,this.H-1];}
+  load(s){if(!s||s.W!==this.W||s.H!==this.H)return;const[x,y,X]=s.r,w=X-x+1;if(s.d.length>BASE)this.nc=CH;this.damp=true;s.d.forEach((a,c)=>{for(let j=0;j*w<a.length;j++)this.f[c].set(a.subarray(j*w,j*w+w),(y+j)*this.W+x);});this.dirty=[0,0,this.W-1,this.H-1];}
 }

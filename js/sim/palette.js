@@ -8,18 +8,20 @@ import{analyse,newFormula}from'../core/formula.js';
 export const PART=6000; // thickness·cells in one "phần"
 /** Mixing speed. Tuned so a normal heap is marbled after two passes and even after four to six (tests/feel.mjs). */
 export const KNEAD={base:.4,grow:1.1,cross:2.4};
-const TILE=32,NB=[-1,0,1,0,0,-1,0,1,-1,-1,1,-1,-1,1,1,1,-2,0,2,0,0,-2,0,2,-2,-1,2,-1,-2,1,2,1,-1,-2,1,-2,-1,2,1,2];
+const[TX,TY,TZ]=T,TILE=32,NB=[-1,0,1,0,0,-1,0,1,-1,-1,1,-1,-1,1,1,1,-2,0,2,0,0,-2,0,2,-2,-1,2,-1,-2,1,2,1,-1,-2,1,-2,-1,2,1,2];
 export class Palette{
   constructor(W=384,H=288){this.W=W;this.H=H;const n=W*H;this.n=n;this.h=new Float32Array(n);this.dry=new Float32Array(n);this.wk=new Float32Array(n);this.ids=[];this.m=[];
     this.visc=new Float32Array(n);this.yld=new Float32Array(n).fill(.4);this.ok=new Uint8Array(n);
     const R=20;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=Math.max(R-x,x-(W-1-R),0),dy=Math.max(R-y,y-(H-1-R),0);this.ok[y*W+x]=x>5&&y>5&&x<W-6&&y<H-6&&Math.hypot(dx,dy)<R-5?1:0;}
     // render outputs
     this.R0=new Uint8Array(n*4);this.T2=new Uint8Array(n*4).fill(255);this.mat=new Float32Array(n*4);
+    // what each cell looked like when its colour was last worked out: two weighted sums, height, powder
+    this.sig=new Float32Array(n*4).fill(-1);this.fresh=0;
     this.dirty=null;this.active=null;this.calm=0;this.blade={};this.bladeMass=0;this.flakes=[];
     this.undoS=[];this.redoS=[];this.act=null;this.rnd=Math.random;this.anim=null;this.jobs=[];this.turn=0;}
   slot(id){let i=this.ids.indexOf(id);if(i<0){i=this.ids.length;this.ids.push(id);this.m.push(new Float32Array(this.n));this.coef=null;}return i;}
   mark(x0,y0,x1,y1){x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);x1=Math.min(this.W-1,x1|0);y1=Math.min(this.H-1,y1|0);const j=d=>d?[Math.min(d[0],x0),Math.min(d[1],y0),Math.max(d[2],x1),Math.max(d[3],y1)]:[x0,y0,x1,y1];
-    this.dirty=j(this.dirty);this.active=j(this.active);this.calm=0;}
+    this.dirty=j(this.dirty);this.active=j(this.active);this.calm=0;this.fresh=2;}
   // ---- undo: before-images of touched tiles ----
   begin(label=''){this.finish();this.act={label,tiles:new Map(),blade:{...this.blade},bm:this.bladeMass,fl:this.flakes.map(f=>({...f}))};this.undoS.push(this.act);this.redoS=[];
     let s=0;for(let i=this.undoS.length-1;i>=0;i--){for(const t of this.undoS[i].tiles.values())s+=t.d.length*TILE*TILE*4;if(s>7e7||this.undoS.length-i>60){this.undoS.splice(0,i+1);break;}}}
@@ -127,18 +129,20 @@ export class Palette{
   wipe(x,y,R,k=.5){this.touch(x-R,y-R,x+R,y+R);this.disc(x,y,R,(c,d)=>{let f=1-k*clamp((1-d)*2.5);if(this.h[c]*f<.02)f=0;for(const a of this.m)a[c]*=f;this.h[c]*=f;this.dry[c]*=f;this.wk[c]*=f;});this.flakes=this.flakes.filter(f=>Math.hypot(f.x-x,f.y-y)>R*.85||this.rnd()>k);this.mark(x-R,y-R,x+R,y+R);}
   clear(){this.begin('clear');this.touch(0,0,this.W,this.H);for(const a of this.m)a.fill(0);this.h.fill(0);this.dry.fill(0);this.wk.fill(0);this.flakes=[];this.cleanBlade();this.mark(0,0,this.W,this.H);this.active=null;}
   // ---- settling: liquids level, pastes hold their ridges ----
-  relax(it=1){if(this.anim){this.step();return true;}if(this.jobs.length)this.pull();if(!this.active)return false;const[x0,y0,x1,y1]=this.active,W=this.W,h=this.h,ok=this.ok;let flux=0;this.touch(x0-1,y0-1,x1+2,y1+2);
+  relax(it=1){let mx0=1e9,my0=1e9,mx1=-1,my1=-1;if(this.anim){this.step();return true;}if(this.jobs.length)this.pull();if(!this.active)return false;const[x0,y0,x1,y1]=this.active,W=this.W,h=this.h,ok=this.ok;let flux=0;this.touch(x0-1,y0-1,x1+2,y1+2);
     for(let k=0;k<it;k++)for(let j=Math.max(1,y0-1);j<=Math.min(this.H-3,y1+1);j++)for(let i=Math.max(1,x0-1);i<=Math.min(W-3,x1+1);i++){const c=j*W+i;if(!ok[c])continue;
       for(let q=0;q<2;q++){const d=q?c+W:c+1;if(!ok[d])continue;const df=h[c]-h[d],a=df>0?c:d,b=df>0?d:c,ad=Math.abs(df);if(ad<.03)continue;const y=this.yld[a];if(ad<=y)continue;
-        if(h[b]<.03&&h[a]<.35+1.9*this.visc[a]+y*.6)continue;const f=(ad-y)*.17*(1-this.visc[a]*.55)/h[a];if(f*h[a]<.002)continue;this.move(a,b,f);if(h[b]>.05)this.swapMass(a,b,.012*(1-this.visc[a]));flux+=f*h[a];}}
-    if(flux>0)this.dirty=this.dirty?[Math.min(this.dirty[0],x0-1),Math.min(this.dirty[1],y0-1),Math.max(this.dirty[2],x1+1),Math.max(this.dirty[3],y1+1)].map((v,i)=>clamp(v,0,(i%2?this.H:W)-1)):[Math.max(0,x0-1),Math.max(0,y0-1),Math.min(W-1,x1+1),Math.min(this.H-1,y1+1)];
-    this.active=[Math.max(0,x0-1),Math.max(0,y0-1),Math.min(W-1,x1+1),Math.min(this.H-1,y1+1)];
+        if(h[b]<.03&&h[a]<.35+1.9*this.visc[a]+y*.6)continue;const f=(ad-y)*.17*(1-this.visc[a]*.55)/h[a];if(f*h[a]<.002)continue;this.move(a,b,f);if(h[b]>.05)this.swapMass(a,b,.012*(1-this.visc[a]));flux+=f*h[a];if(i<mx0)mx0=i;if(i>mx1)mx1=i;if(j<my0)my0=j;if(j>my1)my1=j;}}
+    // only what really moved is drawn again and looked at next time; just after a touch the whole spot stays awake, until its new thickness is known
+    if(flux>0){const m=[Math.max(0,mx0-1),Math.max(0,my0-1),Math.min(W-1,mx1+2),Math.min(this.H-1,my1+2)],d=this.dirty;this.dirty=d?[Math.min(d[0],m[0]),Math.min(d[1],m[1]),Math.max(d[2],m[2]),Math.max(d[3],m[3])]:m;if(this.fresh>0)this.fresh--;else this.active=m;}else if(this.fresh>0)this.fresh--;
     if(flux<.4||++this.calm>140){this.active=null;}return flux>0;}
   // ---- derived look: spectral colour + material per cell ----
   coefs(){if(this.coef&&this.coef.length===this.ids.length)return this.coef;this.pairs=PAIRS.filter(p=>this.ids.includes(p[0])&&this.ids.includes(p[1])&&(p[2].gloss||p[2].foam)).map(p=>[this.ids.indexOf(p[0]),this.ids.indexOf(p[1]),p[2].gloss||0,p[2].foam||0]);
-    return this.coef=this.ids.map(id=>{const i=ING[id],o=optics(i.hex,i.s,i.dark??1),base=i.kind==='base';return{K:o.K,s:o.s,base:base?1:0,pig:i.kind==='pigment'?i.load??1:0,paste:i.paste?1:0,gl:i.kind==='glitter'?1:0,g:base?i.p.gloss:i.fx?.gloss||0,v:base?i.p.visc:i.fx?.visc||0,creep:i.look?.creep||0,foam:i.look?.foam||0,grain:i.look?.grain||0,el:i.look?.elastic||0};});}
-  shade(){const D=this.dirty;if(!D)return null;this.dirty=null;const C=this.coefs(),n=C.length,W=this.W,K=new Float64Array(N),[x0,y0,x1,y1]=D,m=this.m;
-    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const c=y*W+x,p=c*4,H=this.h[c];if(H<.008){if(this.mat[p]!==0||this.T2[p]!==255){this.R0[p]=this.R0[p+1]=this.R0[p+2]=0;this.T2[p]=this.T2[p+1]=this.T2[p+2]=255;this.mat[p]=this.mat[p+1]=this.mat[p+2]=this.mat[p+3]=0;}this.visc[c]=0;continue;}
+    return this.coef=this.ids.map(id=>{const i=ING[id],o=optics(i.hex,i.s,i.dark??1),base=i.kind==='base';return{w1:i.kind==='pigment'?20+7*(this.ids.indexOf(id)%5):1+.13*this.ids.indexOf(id),w2:i.kind==='pigment'?45-6*(this.ids.indexOf(id)%7):2.3-.17*this.ids.indexOf(id),K:o.K,s:o.s,base:base?1:0,pig:i.kind==='pigment'?i.load??1:0,paste:i.paste?1:0,gl:i.kind==='glitter'?1:0,g:base?i.p.gloss:i.fx?.gloss||0,v:base?i.p.visc:i.fx?.visc||0,creep:i.look?.creep||0,foam:i.look?.foam||0,grain:i.look?.grain||0,el:i.look?.elastic||0};});}
+  shade(){const D=this.dirty;if(!D)return null;this.dirty=null;const C=this.coefs(),n=C.length,W=this.W,K=new Float64Array(N),[x0,y0,x1,y1]=D,m=this.m,sig=this.sig;
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const c=y*W+x,p=c*4,H=this.h[c];if(H<.008){if(this.mat[p]!==0||this.T2[p]!==255){this.R0[p]=this.R0[p+1]=this.R0[p+2]=0;this.T2[p]=this.T2[p+1]=this.T2[p+2]=255;this.mat[p]=this.mat[p+1]=this.mat[p+2]=this.mat[p+3]=0;}this.visc[c]=0;sig[p+2]=-1;continue;}
+      // a cell that still holds the same mix, as thick as before, keeps its colour
+      {let a=0,b=0;for(let s=0;s<n;s++){const q=m[s][c];a+=q*C[s].w1;b+=q*C[s].w2;}const e=H*.003,d=this.dry[c];if(Math.abs(sig[p+2]-H)<e&&Math.abs(sig[p]-a)<e&&Math.abs(sig[p+1]-b)<e&&Math.abs(sig[p+3]-d)<e)continue;sig[p]=a;sig[p+1]=b;sig[p+2]=H;sig[p+3]=d;}
       K.fill(0);let S=0,B=0,g=0,v=0,cr=0,fo=0,gr=0,el=0,pg=0,ag=0,av=0,ps=0;
       for(let s=0;s<n;s++){const q=m[s][c];if(q<1e-6)continue;const o=C[s];S+=o.s*q;const k=o.K;for(let i=0;i<N;i++)K[i]+=k[i]*q;
         if(o.base){B+=q;g+=o.g*q;v+=o.v*q;cr+=o.creep*q;fo+=o.foam*q;gr+=o.grain*q;el+=o.el*q;}else{ag+=o.g*q;av+=o.v*q;if(o.pig)pg+=q*o.pig;if(o.paste)ps+=q;}}
@@ -146,19 +150,21 @@ export class Palette{
       g=clamp((g+ag/H-f*55)/100);v=clamp((v+av/H+f*38)/100);gr=clamp(gr+f*.5);const dr=this.dry[c]/H;if(dr>.02){g*=1-dr;gr=Math.max(gr,dr);v=Math.max(v,dr*.8);}
       this.visc[c]=v;this.yld[c]=.035+1.35*v*(1-cr)**3+dr*.5;
       let r=0,gg=0,b=0,t0=0,t1=0,t2=0;const sx=Math.max(S,1e-5);
-      for(let i=0;i<N;i++){const a=1+K[i]/sx,bb=Math.sqrt(Math.max(a*a-1,1e-9)),e=bb*sx;let R,Tr;if(e>12){R=a-bb;Tr=0;}else{const E=Math.exp(-2*e),sh=(1-E)/2,ch=(1+E)/2,den=a*sh+bb*ch;R=sh/den;Tr=bb*Math.exp(-e)/den;Tr*=Tr;}
-        r+=T[0][i]*R;gg+=T[1][i]*R;b+=T[2][i]*R;t0+=T[0][i]*Tr;t1+=T[1][i]*Tr;t2+=T[2][i]*Tr;}
+      for(let i=0;i<N;i++){const a=1+K[i]/sx,bb=Math.sqrt(Math.max(a*a-1,1e-9)),e=bb*sx;let R,Tr;if(e>5){R=a-bb;Tr=0;}else{const q=Math.exp(-e),E=q*q,sh=(1-E)/2,ch=(1+E)/2,den=a*sh+bb*ch;R=sh/den;Tr=bb*q/den;Tr*=Tr;}
+        const u=TX[i],v2=TY[i],w=TZ[i];r+=u*R;gg+=v2*R;b+=w*R;if(Tr){t0+=u*Tr;t1+=v2*Tr;t2+=w*Tr;}}
       this.R0[p]=255*Math.sqrt(clamp(r));this.R0[p+1]=255*Math.sqrt(clamp(gg));this.R0[p+2]=255*Math.sqrt(clamp(b));this.R0[p+3]=255*clamp(gr);
       this.T2[p]=255*Math.sqrt(clamp(t0));this.T2[p+1]=255*Math.sqrt(clamp(t1));this.T2[p+2]=255*Math.sqrt(clamp(t2));this.T2[p+3]=255*clamp(dr);
       this.mat[p]=H;this.mat[p+1]=g;this.mat[p+2]=fo;this.mat[p+3]=el;}
     // bleed colour (not height) into the bare rim so edges stay clean when magnified
     const E=[Math.max(1,x0-2),Math.max(1,y0-2),Math.min(W-2,x1+2),Math.min(this.H-2,y1+2)],R=this.R0,T2=this.T2,M=this.mat,h=this.h;
-    for(let y=E[1];y<=E[3];y++)for(let x=E[0];x<=E[2];x++){const c=y*W+x;
+    // which columns of each row hold anything; bare steel further than two cells away has nothing to bleed in
+    const lo=new Int32Array(this.H+4).fill(1e6),hi=new Int32Array(this.H+4).fill(-1e6);for(let y=Math.max(0,E[1]-2);y<=Math.min(this.H-1,E[3]+2);y++)for(let x=Math.max(0,E[0]-2),x9=Math.min(W-1,E[2]+2);x<=x9;x++)if(h[y*W+x]>0){if(x<lo[y+2])lo[y+2]=x;hi[y+2]=x;}
+    for(let y=E[1];y<=E[3];y++){const L=Math.min(lo[y],lo[y+1],lo[y+2],lo[y+3],lo[y+4])-2,Q=Math.max(hi[y],hi[y+1],hi[y+2],hi[y+3],hi[y+4])+2;for(let x=E[0];x<=E[2];x++){const c=y*W+x;if(x<L||x>Q){const p=c*4;if(M[p]||M[p+1]||M[p+2]||M[p+3]||R[p+3]||T2[p]!==255){M[p]=M[p+1]=M[p+2]=M[p+3]=0;R[p]=R[p+1]=R[p+2]=R[p+3]=0;T2[p]=T2[p+1]=T2[p+2]=255;T2[p+3]=0;}continue;}
       // height for the light only: a soft skin over the cells, and tall ridges flatten out instead of going black
       const sm=(h[c]*4+(h[c-1]+h[c+1]+h[c-W]+h[c+W])*2+h[c-W-1]+h[c-W+1]+h[c+W-1]+h[c+W+1])/16;M[c*4]=sm<.012?0:4.6*(1-Math.exp(-sm/4.6));if(h[c]>=.008)continue;let w=0;const o=[0,0,0,0,0,0,0,0,0,0,0];
       for(let q=0;q<NB.length;q+=2){if(q===16&&w)break;const X=x+NB[q],Y=y+NB[q+1];if(X<0||Y<0||X>=W||Y>=this.H)continue;const d=Y*W+X;if(h[d]<.008)continue;const p=d*4;w++;for(let k=0;k<4;k++){o[k]+=R[p+k];o[4+k]+=T2[p+k];}for(let k=1;k<4;k++)o[7+k]+=M[p+k];}
       const p=c*4;if(!w){if(R[p+3]||T2[p]!==255){R[p]=R[p+1]=R[p+2]=R[p+3]=0;T2[p]=T2[p+1]=T2[p+2]=255;T2[p+3]=0;}M[p+1]=M[p+2]=M[p+3]=0;continue;}
-      for(let k=0;k<4;k++){R[p+k]=o[k]/w;T2[p+k]=o[4+k]/w;}for(let k=1;k<4;k++)M[p+k]=o[7+k]/w;}
+      for(let k=0;k<4;k++){R[p+k]=o[k]/w;T2[p+k]=o[4+k]/w;}for(let k=1;k<4;k++)M[p+k]=o[7+k]/w;}}
     return E;}
   // ---- reading the plate back ----
   /** Formula of the material inside a disc (mass in phần), or null if the steel is bare there. */

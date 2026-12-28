@@ -3,7 +3,7 @@
 import{LipGeo,MX,MY}from'../core/lips.js';
 import{Surface,vnoise}from'./surface.js';
 import{hexToLin,clamp,lerp,smooth}from'../core/color.js';
-import{ZONE}from'./photo.js';import{catchLight}from'./gloss.js';
+const ZONE={x:282,y:574,w:236,h:172};import{catchLight}from'./gloss.js';
 export function faceWidth(c,y){const F=c.face,cy=472;if(y<cy){const t=(cy-y)/(cy-150);return t>=1?0:F.w*Math.pow(1-Math.pow(t,2.2),.52);}const t=(y-cy)/(F0(c)-cy);return t>=1?0:F.w*Math.pow(1-Math.pow(t,2.35),F.jaw*.90);}
 function bumps(c){const N=c.nose,ny=580+N.len,nw=N.w,ch=F=>F,l=c.lips,b=[
 [400,300,120,85,9],[330,412,46,15,6],[470,412,46,15,6],[312,462,42,25,-13],[488,462,42,25,-13],[360,458,15,24,-11],[440,458,15,24,-11],[312,464,29,16,10],[488,464,29,16,10],[312,489,34,7,2.6],[488,489,34,7,2.6],

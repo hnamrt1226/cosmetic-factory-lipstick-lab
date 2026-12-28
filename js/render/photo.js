@@ -1,7 +1,8 @@
 // Client portraits: the original pictures, their lip masks, and a paintable lip layer that sits on top.
 // Canvas layers, bottom to top: backdrop → untouched photo → lipstick film (cut by the mask) → room light → cursor.
 import{MX,MY}from'../core/lips.js';import{Surface,vnoise}from'./surface.js';import{clamp,lerp,smooth}from'../core/color.js';import{blur,catchLight}from'./gloss.js';
-export const ZONE={x:282,y:574,w:236,h:172},UNIT=1.46; // face units per photo pixel
+/** The part of every face that can carry paint: all 25 mouths with a little room around them. */
+export const ZONE={x:302,y:594,w:196,h:120},UNIT=1.46; // face units per photo pixel
 /** Furthest the paint may ever fade out past the lip outline, in photo pixels. */
 export const REACH=2.6;
 const DIR='assets/lipstudio/',pack={},imgs={},wait={};
@@ -54,9 +55,14 @@ export function photoField(c,px,scale){const W=Math.round(ZONE.w*scale),H=Math.r
       if(!add.length)break;for(let q=0;q<add.length;q+=4){const k=add[q];ok[k]=1;g.nx[k]=add[q+1];g.ny[k]=add[q+2];g.wr[k]=add[q+3];}}}
   for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i;if(g.mask[k]>0)g.wx[k]=clamp((g.wr[k-1]-g.wr[k+1])*scale*.55,-.5,.5);}
   return catchLight(g,B);}
+/** How finely the lips are painted. Decided once per device by a short calculation: slower phones get slightly fewer dots, so the brush keeps up. */
+let fine=0;export function detail(){if(fine)return fine;const K='lipstick-lab-detail';try{fine=+localStorage.getItem(K)||0;}catch{}if(fine)return fine;let s=0;const run=()=>{const t=performance.now();for(let i=0;i<6e4;i++)s+=vnoise(i*.13,i*.07);return performance.now()-t;};run();run();const t=Math.min(run(),run(),run());fine=s&&t>9?2.1:t>5?2.5:3;try{localStorage.setItem(K,fine);}catch{}return fine;}
+// The maps of a mouth take long to work out and never change, so the last ones are kept; a helper thread prepares the next client's while the player is mixing.
+const fields=new Map(),keep=(k,g)=>{fields.delete(k);fields.set(k,g);while(fields.size>2)fields.delete(fields.keys().next().value);return g;};let busy='';
+export function warm(id){const s=detail(),k=id+'@'+s;if(fields.has(k)||busy||!imgs[id]||typeof Worker==='undefined')return;try{const w=new Worker(new URL('./field-worker.js',import.meta.url),{type:'module'}),c=pack[id],end=()=>{busy='';w.terminate();},px=pixels(c,s);busy=k;w.onmessage=e=>{end();if(!fields.has(k))keep(k,e.data);};w.onerror=end;w.postMessage({c:{lipPath:c.lipPath,mouth:c.mouth,width:c.width,height:c.height},px,s},[px.buffer]);}catch{busy='';}}
+const pixels=(k,scale)=>{const m=imgs[k.id],P=place(k),W=Math.round(ZONE.w*scale),H=Math.round(ZONE.h*scale),get=i=>{const v=document.createElement('canvas');v.width=W;v.height=H;const x=v.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(i,(P.x-ZONE.x)*scale,(P.y-ZONE.y)*scale,P.w*scale,P.h*scale);return x.getImageData(0,0,W,H).data;};return get(m.face);};
 /** An empty lipstick layer for one client. */
-export function lipSurface(c,scale=3){const k=pack[c.id],m=imgs[c.id],P=place(k),W=Math.round(ZONE.w*scale),H=Math.round(ZONE.h*scale),get=i=>{const v=document.createElement('canvas');v.width=W;v.height=H;const x=v.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(i,(P.x-ZONE.x)*scale,(P.y-ZONE.y)*scale,P.w*scale,P.h*scale);return x.getImageData(0,0,W,H).data;};
-  return new Surface(photoField(k,get(m.face),scale));}
+export function lipSurface(c,scale=detail()){const k=pack[c.id],q=c.id+'@'+scale,g=fields.get(q)||photoField(k,pixels(k,scale),scale);if(scale===fine)keep(q,g);return new Surface(g);}
 export const portrait=c=>({...place(pack[c.id]),img:imgs[c.id].face});
 /** Camera that fills w×h with the photo, as close as possible to looking at height y. */
 export function cover(P,w,h,y=500){const z=Math.max(w/P.w,h/P.h),hw=w/2/z,hh=h/2/z;return{x:clamp(MX,P.x+hw,P.x+P.w-hw),y:clamp(y,P.y+hh,P.y+P.h-hh),z};}

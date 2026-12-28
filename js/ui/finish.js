@@ -5,7 +5,7 @@ export const FINISHES=[['Soft Matte',{matte:4}],['Blur Velvet',{matte:2,creamy:2
 export const COLOURS={'Rose':'#C8405A','Cherry Red':'#B5152B','Strawberry Pink':'#E8557A','Peach Orange':'#EE7F5C','Dusty Rose':'#B8717C','Nude Beige':'#C99580','Burgundy':'#6E1A30','Brown':'#7E4534','Mauve':'#A06C8A'};
 const S={who:'09',col:'Rose',view:'son',gl:0,zoom:null},q=new URLSearchParams(location.search);if(q.get('who'))S.who=q.get('who');if(q.get('col'))S.col=q.get('col');
 /** One mouth wearing a mixture. gl shifts the gloss for testing only. */
-export function lips(c,parts,hex,w,hh,o={}){const dpr=o.dpr||Math.min(2,devicePixelRatio||1),z=o.z||w/190,cv=h('canvas',{width:w*dpr,height:hh*dpr,style:{width:w+'px',height:hh+'px'}});let lip=null;if(parts){const L=lipSurface(c,3),{f}=solve(hex,parts),p=paintOf(f);if(o.g!=null)p.g=o.g;p.g=Math.max(0,Math.min(1,p.g+(o.gl||0)));L.lit={t:[1,1,1],s:1};L.fill(o.style||'full',p,1.1);lip=L.render();}
+export function lips(c,parts,hex,w,hh,o={}){const dpr=o.dpr||Math.min(2,devicePixelRatio||1),z=o.z||w/190,cv=h('canvas',{width:w*dpr,height:hh*dpr,style:{width:w+'px',height:hh+'px'}});let lip=null;if(parts){const L=lipSurface(c),{f}=solve(hex,parts),p=paintOf(f);if(o.g!=null)p.g=o.g;p.g=Math.max(0,Math.min(1,p.g+(o.gl||0)));L.lit={t:[1,1,1],s:1};L.fill(o.style||'full',p,1.1);lip=L.render();}
   drawFace(cv.getContext('2d'),portrait(c),lip,{x:MX,y:MY+3,z:z*dpr},w*dpr,hh*dpr);return cv;}
 screen('finish',async el=>{const box=h('div.page',{style:{maxWidth:'none',top:'0'}});el.append(box);
   const draw=async()=>{await ensure(S.who);const c=CLIENTS.find(c=>c.id===S.who),hex=COLOURS[S.col]||S.col,W=Math.min(1180,box.clientWidth-48),w=Math.floor((W-20)/3),hh=Math.round(w*.56);

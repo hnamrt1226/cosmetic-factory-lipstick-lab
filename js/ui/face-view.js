@@ -1,6 +1,6 @@
 // Manual makeup canvas: camera, pointer painting, comparison, lighting. Also reused for swatch surfaces.
 import{lipSurface,portrait,cover,drawFace,ZONE}from'../render/photo.js';
-import{LIGHTS,TOOLS,Surface,paintOf}from'../render/surface.js';
+import{LIGHTS,TOOLS,GAP,Surface,paintOf}from'../render/surface.js';
 import{refLin}from'../core/formula.js';import{linToHex,clamp,lerp}from'../core/color.js';import{sfx,buzz}from'../audio/sfx.js';import{loop}from'./dom.js';import{MX,MY}from'../core/lips.js';
 export const paintFor=p=>{const q=paintOf(p.f);if(p.streaks)q.streaks=p.streaks.map(paintOf);return q;};
 export function backdrop(x,w,h){const g=x.createRadialGradient(w*.5,h*.40,h*.05,w*.5,h*.5,Math.max(w,h)*.78);g.addColorStop(0,'#FFFDFC');g.addColorStop(.5,'#FBE8EC');g.addColorStop(1,'#EBC6D1');x.fillStyle=g;x.fillRect(0,0,w,h);}
@@ -37,7 +37,7 @@ export class FaceView{
     c.addEventListener('wheel',e=>{e.preventDefault();this.zoomAt(Math.exp(-e.deltaY*.0015),...this.local(e));},{passive:false});c.addEventListener('contextmenu',e=>e.preventDefault());}
   /** Paints what the hand did since the last frame. Fast mice report many tiny steps; they are joined up to one brush
    *  spacing, so the work and the amount of product depend on the distance only, not on the mouse. */
-  paintQ(end){const q=this.q;if(!q?.length)return;this.q=[];const T=TOOLS[this.tool],o=this.qo,min=Math.max(.35,T.r*o.size*(T.erase||T.blur?.3:.26));let far=0;for(let i=0;i<q.length;i++){const u=q[i],L=Math.hypot(u[0]-this.last[0],u[1]-this.last[1]);if(L<min&&!(end&&i===q.length-1&&L>.12)){if(i===q.length-1&&!end)this.q=[u];continue;}this.S.stroke(...this.last,...u,this.tool,o,this.paint);this.last=u;far+=L;}
+  paintQ(end){const q=this.q;if(!q?.length)return;this.q=[];const T=TOOLS[this.tool],o=this.qo,min=Math.max(.35,T.r*o.size*GAP(T));let far=0;for(let i=0;i<q.length;i++){const u=q[i],L=Math.hypot(u[0]-this.last[0],u[1]-this.last[1]);if(L<min&&!(end&&i===q.length-1&&L>.12)){if(i===q.length-1&&!end)this.q=[u];continue;}this.S.stroke(...this.last,...u,this.tool,o,this.paint);this.last=u;far+=L;}
     if(far){this.redraw=true;sfx.rub(this.tool==='pad'||this.tool==='swab'?'cream':'lip',clamp(far*this.cam.z/16)*.9,.8+clamp(far/8)*.4);this.qt=performance.now()+90;}}
   shift(dx,dy){this.mode=null;const c=this.cam;c.x-=(this.mirror?-dx:dx)/c.z;c.y-=dy/c.z;if(!this.flat){const P=this.P;c.x=clamp(c.x,P.x,P.x+P.w);c.y=clamp(c.y,P.y,P.y+P.h);}else{c.x=clamp(c.x,0,this.uw);c.y=clamp(c.y,0,this.uh);}this.to={...c};this.redraw=true;}
   setLight(id){this.light=id;setLight(this.S,id);if(this.auto)setLight(this.auto,id);this.bare=null;this.redraw=true;}
@@ -54,13 +54,16 @@ export class FaceView{
   /** One screen frame: the still layer, then only the paint. */
   live(x,w,h,cam,cv){const z=cam.z,S=this.S;x.drawImage(this.still(w,h,cam,cv,true),0,0,w,h);x.imageSmoothingEnabled=true;if(this.flat)x.drawImage(cv,w/2-cam.x*z,h/2-cam.y*z,S.W/S.scale*z,S.H/S.scale*z);else x.drawImage(cv,w/2+(ZONE.x-cam.x)*z,h/2+(ZONE.y-cam.y)*z,ZONE.w*z,ZONE.h*z);}
   scene(x,w,h,cam,cv,card=true){if(this.flat){const z=cam.z,g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#FFFBFA');g.addColorStop(1,'#F6DCE3');x.fillStyle=g;x.fillRect(0,0,w,h);x.save();x.shadowColor='rgba(120,60,80,.28)';x.shadowBlur=26;x.shadowOffsetY=12;x.imageSmoothingQuality='high';x.drawImage(cv,w/2-cam.x*z,h/2-cam.y*z,this.S.W/this.S.scale*z,this.S.H/this.S.scale*z);x.restore();}else{backdrop(x,w,h);drawFace(x,this.P,cv,cam,w,h,card);}}
-  draw(){const x=this.x,d=this.dpr,w=this.w,h=this.h;x.setTransform(d,0,0,d,0,0);const cur=(this.auto||this.S).render(),flip=f=>{x.save();if(this.mirror){x.translate(w,0);x.scale(-1,1);}f();x.restore();};
+  draw(){const x=this.x,d=this.dpr,w=this.w,h=this.h;x.setTransform(d,0,0,d,0,0);const top=this.auto||this.S,cur=top.render(false,null,this.drawing?0:7);if(top.dirty)this.redraw=true;const flip=f=>{x.save();if(this.mirror){x.translate(w,0);x.scale(-1,1);}f();x.restore();};
     if(this.cmp&&!this.bare)this.bare=this.S.bareCanvas();flip(()=>this.live(x,w,h,this.cam,this.cmp==='hold'?this.bare:cur));
     if(this.cmp==='split'){x.save();x.beginPath();x.rect(0,0,this.split*w,h);x.clip();flip(()=>this.live(x,w,h,this.cam,this.bare));x.restore();}
     lightOver(x,w,h,this.light);
     if(this.cmp==='split'){const X=this.split*w;x.fillStyle='#fff';x.shadowColor='#0004';x.shadowBlur=8;x.fillRect(X-1.500,0,3,h);x.beginPath();x.arc(X,h*.72,17,0,7);x.fill();x.shadowColor='transparent';x.strokeStyle='#B97791';x.lineWidth=2;x.beginPath();x.moveTo(X-4,h*.72-5);x.lineTo(X-9,h*.72);x.lineTo(X-4,h*.72+5);x.moveTo(X+4,h*.72-5);x.lineTo(X+9,h*.72);x.lineTo(X+4,h*.72+5);x.stroke();}
     if(this.hover&&!this.cmp&&!this.auto&&this.tool!=='hand')this.cursor(x,...this.hover);}
-  cursor(x,px,py){const T=TOOLS[this.tool],r=Math.max(3,T.r*this.opt.size*(this.flat?this.k||2.300:1)*this.cam.z),c=this.hex,t=this.tool;x.save();if(!['doe','bullet'].includes(t)){x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=2;x.beginPath();x.arc(px,py,r,0,7);x.stroke();x.strokeStyle='rgba(82,62,72,.55)';x.lineWidth=1;x.stroke();}
+  /** The tool under the finger is drawn once, with its shadow, and then only moved. */
+  cursor(x,px,py){const T=TOOLS[this.tool],r=Math.max(3,T.r*this.opt.size*(this.flat?this.k||2.300:1)*this.cam.z),q=this.dpr,key=[this.tool,r.toFixed(1),this.hex,this.paint?.g,q].join(),k=clamp(r/(this.tool==='doe'?9.500:13),.7,2.200),m=Math.max(r+8,30*k),X=m,Y=Math.max(m,112*k),W=X+Math.max(m,95*k),H=Y+m;
+    if(this.cuK!==key){this.cuK=key;const c=this.cu=document.createElement('canvas');c.width=Math.ceil(W*q);c.height=Math.ceil(H*q);const y=c.getContext('2d');y.scale(q,q);this.tip(y,X,Y);}x.drawImage(this.cu,px-X,py-Y,W,H);}
+  tip(x,px,py){const T=TOOLS[this.tool],r=Math.max(3,T.r*this.opt.size*(this.flat?this.k||2.300:1)*this.cam.z),c=this.hex,t=this.tool;x.save();if(!['doe','bullet'].includes(t)){x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=2;x.beginPath();x.arc(px,py,r,0,7);x.stroke();x.strokeStyle='rgba(82,62,72,.55)';x.lineWidth=1;x.stroke();}
     x.translate(px,py);x.rotate(.62);const k=clamp(r/(t==='doe'?9.500:13),.7,2.200);x.scale(k,k);x.globalAlpha=.96;x.shadowColor='rgba(70,40,54,.3)';x.shadowBlur=8;x.shadowOffsetX=5;x.shadowOffsetY=6;
     const rod=(y,w,l,a='#F9FAFC',b='#A9AEBC')=>{const g=x.createLinearGradient(-w/2,0,w/2,0);g.addColorStop(0,b);g.addColorStop(.35,a);g.addColorStop(1,b);x.fillStyle=g;x.beginPath();x.roundRect(-w/2,y-l,w,l,w*.25);x.fill();},tip=(f,col)=>{x.fillStyle=col;x.beginPath();f();x.fill();};
     const gl=this.paint?.g??.4,shine=(d,w)=>{x.shadowColor='transparent';x.strokeStyle=`rgba(255,255,255,${.12+.75*gl*gl})`;x.lineWidth=w;x.lineCap='round';x.stroke(new Path2D(d));},round=()=>{const g=x.createLinearGradient(-8,0,8,0);g.addColorStop(0,'rgba(60,10,25,.12)');g.addColorStop(.35,'rgba(255,255,255,.10)');g.addColorStop(1,'rgba(60,10,25,.14)');return g;};
