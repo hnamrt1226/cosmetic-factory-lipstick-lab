@@ -3,6 +3,7 @@
 import{ING,BASES,PAIRS}from'../data/ingredients.js';
 import{FORM,LIMITS}from'../data/products.js';
 import{optics,mix,filmLin,toBands,coatCover}from'./mixing.js';
+import{fxOf}from'../render/glitter.js';
 import{clamp,linToLab,linToHex,hexToLin}from'./color.js';
 export const FILM=.2,BULK=5,DROP=.1,CUP_MAX=40;
 export const newFormula=(form='liquid',parts={})=>({form,parts:{...parts}});
@@ -46,7 +47,7 @@ export function analyse(f){
   p.coverage=raw;Object.assign(p,f.override||{});
   // The reference colour: worked out here once, bases included, and used by every screen. Nothing downstream adds base, white or tint again.
   const bulk=filmLin(m,BULK,[.86,.84,.84]),bands=toBands(bulk,coatCover(p.coverage));
-  const o={props:p,look,coat,m,bulk,bulkHex:linToHex(bulk),bulkLab:linToLab(bulk),bands,pig,share,
+  const o={props:p,look,fx:fxOf(r,dull),coat,m,bulk,bulkHex:linToHex(bulk),bulkLab:linToLab(bulk),bands,pig,share,
     glitter:gw?gl.map(v=>v/gw):[1,1,1],size:gw?size/gw:.4,multi:gw?multi/gw:0,app:profile(p,look)};
   if(memo.size>600)memo.clear();memo.set(key,o);return o;}
 /** Application behaviour is a continuous function of the mixed properties. */

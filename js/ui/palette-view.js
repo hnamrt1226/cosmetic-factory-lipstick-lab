@@ -7,7 +7,7 @@ import{sfx,buzz}from'../audio/sfx.js';import{loop}from'./dom.js';
 export const KNIFE={s:22,l:66}; // medium follows the size of the heap
 const NOGL=/[?&]nogl\b/.test(location.search);
 const SHAPE={gloss:'tube',gel:'tube',creamy:'tube',velvet:'tube',satin:'tube',matte:'jar',mousse:'mousse',jelly:'jelly',water:'drop',oil:'drop',milky:'drop',balm:'jar',butter:'jar',mud:'jar',wax:'slice',blurp:'powder'};
-export const shapeOf=(id,liquidPig)=>{const k=ING[id].kind;return ING[id].paste?'tube':k==='pigment'?(liquidPig?'drop':'powder'):k==='glitter'?'sprinkle':SHAPE[id]||'jar';};
+export const shapeOf=(id,liquidPig)=>{const k=ING[id].kind;return ING[id].paste?'tube':k==='pigment'?(liquidPig?'drop':'powder'):k==='glitter'?(/_(pearl|metal)/.test(id)?'dust':'sprinkle'):SHAPE[id]||'jar';};
 export class PaletteView{
   constructor(host,pal,on={}){this.host=host;this.pal=pal;this.on=on;this.ov=document.createElement('canvas');this.ov.className='fill';host.append(this.ov);this.mount(NOGL);this.ov.style.touchAction='none';this.cx=this.ov.getContext('2d');
     this.gn=0;this.tool='knife';this.size='m';this.press=.55;this.autoP=true;this.k={x:pal.W*.72,y:pal.H*.62,a:.5,up:1,on:false};this.cam={z:1,x:0,y:0};this.pt=new Map();this.fx=[];this.redraw=true;this.tint=[1,1,1];this.sel=null;
@@ -44,7 +44,7 @@ export class PaletteView{
     else if(this.tool==='dip'){this.carry=true;const f=P.sample(...c,6);if(f){sfx.rub('cream',.5);setTimeout(()=>sfx.quiet(),120);buzz(6);this.fx.push({t:0,x:c[0],y:c[1],c:linToHex(refLin(f))});this.on.pick?.(f,c);}else{sfx.no();this.on.empty?.();}this.on_=false;}
     else if(this.tool==='select'){const h=P.heap(...c);this.sel=h;this.on.select?.(h);if(h){sfx.click();this.outline(h);}else sfx.no();this.on_=false;}}
   /** Puts exactly one portion on the plate: at the given cell, or beside / on top of the heap in use. */
-  put(a,c,from){const P=this.pal;P.finish();const q=c||P.spot(...(from||[P.W/2,P.H/2]),a.mass,a.on),x=clamp(q[0],16,P.W-17),y=clamp(q[1],16,P.H-17);P.begin('add');P.place(x,y,a.parts,a.mass,a.shape);({drop:sfx.drop,powder:sfx.powder,sprinkle:sfx.powder,tube:sfx.squeeze}[a.shape]||sfx.plop)();buzz(6);this.fx.push({t:0,x,y,c:'#fff',n:a.n});this.redraw=true;return[x,y];}
+  put(a,c,from){const P=this.pal;P.finish();const q=c||P.spot(...(from||[P.W/2,P.H/2]),a.mass,a.on),x=clamp(q[0],16,P.W-17),y=clamp(q[1],16,P.H-17);P.begin('add');P.place(x,y,a.parts,a.mass,a.shape);({drop:sfx.drop,powder:sfx.powder,sprinkle:sfx.powder,dust:sfx.powder,tube:sfx.squeeze}[a.shape]||sfx.plop)();buzz(6);this.fx.push({t:0,x,y,c:'#fff',n:a.n});this.redraw=true;return[x,y];}
   /** mid: one of several points reported at once; tiny steps between them are joined. */
   go(p,e,mid){const c=this.aim(p,e),P=this.pal;this.hover=true;this.redraw=true;if(this.carry)this.on.carry?.(e);if(!this.on_){this.k.x=c[0];this.k.y=c[1];return;}
     const dx=c[0]-this.last[0],dy=c[1]-this.last[1],L=Math.hypot(dx,dy);if(L<(mid?2.5:.35))return;this.moved+=L;
@@ -55,7 +55,7 @@ export class PaletteView{
     else if(this.tool==='wipe'){const n=Math.ceil(L/6);for(let i=1;i<=n;i++)P.wipe(lerp(this.last[0],c[0],i/n),lerp(this.last[1],c[1],i/n),this.width*.55,.45);if(this.moved%60<L)sfx.wipe();}
     this.last=c;this.k.x=c[0];this.k.y=c[1];}
   up(e){if(e?.pointerType==='touch'){clearTimeout(this.restT);this.restT=setTimeout(()=>{if(!this.on_){this.hover=false;this.redraw=true;}},900);}if(this.carry){this.carry=false;this.on.drop?.();}if(!this.on_)return;this.on_=false;this.k.on=false;sfx.quiet();const P=this.pal;
-    if(this.tool==='knife'){if(this.moved<1.5&&!P.act?.tiles.size)P.undoS.pop();else{P.assist();const f=P.sample(this.k.x,this.k.y,this.width*.3);this.tintOf=f?linToHex(analyse(f).bulk):this.tintOf;P.startHome(this.k.x,this.k.y);}}
+    if(this.tool==='knife'){if(this.moved<1.5&&!P.act?.tiles.size)P.undoS.pop();else{P.assist();const f=P.sample(this.k.x,this.k.y,this.width*.3),c=[];P.disc(this.k.x,this.k.y,this.width*.3,i=>{if(P.h[i]>.02)c.push(i);});this.tintOf=f?(P.liqOf(c)>.5?null:linToHex(analyse(f).bulk)):this.tintOf; /* water runs off the blade */P.startHome(this.k.x,this.k.y);}}
     if(this.tool==='scoop'&&this.scooped&&this.moved>14){P.drop(this.k.x,this.k.y,1);sfx.plop();}
     this.redraw=true;this.on.change?.();}
   cancel(){if(this.on_){this.on_=false;this.k.on=false;sfx.quiet();if(this.moved<25&&this.pal.act)this.pal.undo();}}
@@ -65,9 +65,9 @@ export class PaletteView{
   frame(t){if(!this.w)return;const P=this.pal;if(this.quietT&&t>this.quietT&&this.on_){sfx.quiet();this.quietT=0;}
     if(P.active||P.anim||P.jobs.length){P.relax(1);this.redraw=true;}
     if(this.fx.length){for(const f of this.fx){f.t0??=performance.now();f.t=(performance.now()-f.t0)/650;}this.fx=this.fx.filter(f=>f.t<1);this.redraw=true;}
-    const tw=P.flakes.length&&t-(this.tw||0)>66;if(!this.redraw&&!P.dirty&&!tw)return;this.redraw=false;this.pace(t);
+    if(!this.redraw&&!P.dirty)return;this.redraw=false;this.pace(t);
     // on a slow phone the plate is redrawn every other frame while the hand moves; the blade itself never waits
-    if(this.on_&&this.cost>9&&!this.skip){this.skip=true;this.redraw=true;return this.overlay();}this.skip=false;this.tw=t;const d=this.gd,s=this.s,t0=performance.now();this.r.draw([this.ox*d,this.oy*d,s*d],t/1000,this.tint);const c=performance.now()-t0;this.cost=this.on_?(this.cost||0)*.7+c*.3:this.cost;this.overlay();}
+    if(this.on_&&this.cost>9&&!this.skip){this.skip=true;this.redraw=true;return this.overlay();}this.skip=false;const d=this.gd,s=this.s,t0=performance.now();this.turn=(this.turn||0)+(clamp((this.k.x+this.k.y)*.012,0,9)-(this.turn||0))*.2;this.r.draw([this.ox*d,this.oy*d,s*d],this.turn,this.tint); /* effects glint as the hand moves, and rest when it rests */ const c=performance.now()-t0;this.cost=this.on_?(this.cost||0)*.7+c*.3:this.cost;this.overlay();}
   /** Watches how evenly frames arrive during a stroke. If this phone cannot keep up, the plate (not the blade or the text) is drawn with fewer pixels. */
   pace(t){const g=t-(this.lt||0);this.lt=t;if(!this.on_||g>90||this.r.kind!=='gl')return;this.gap=(this.gap||17)*.94+g*.06;if(++this.gn>45&&this.gap>25&&this.gd>1){this.cap=this.gd>1.5?1.5:1.1;this.gn=0;this.gap=17;this.fit();}}
   overlay(){const x=this.cx,d=this.dpr;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,this.w,this.h);const s=this.s,X=c=>this.ox+c*s,Y=c=>this.oy+c*s,k=this.k;

@@ -38,7 +38,7 @@ export class FaceView{
   /** Paints what the hand did since the last frame. Fast mice report many tiny steps; they are joined up to one brush
    *  spacing, so the work and the amount of product depend on the distance only, not on the mouse. */
   paintQ(end){const q=this.q;if(!q?.length)return;this.q=[];const T=TOOLS[this.tool],o=this.qo,min=Math.max(.35,T.r*o.size*GAP(T));let far=0;for(let i=0;i<q.length;i++){const u=q[i],L=Math.hypot(u[0]-this.last[0],u[1]-this.last[1]);if(L<min&&!(end&&i===q.length-1&&L>.12)){if(i===q.length-1&&!end)this.q=[u];continue;}this.S.stroke(...this.last,...u,this.tool,o,this.paint);this.last=u;far+=L;}
-    if(far){this.redraw=true;sfx.rub(this.tool==='pad'||this.tool==='swab'?'cream':'lip',clamp(far*this.cam.z/16)*.9,.8+clamp(far/8)*.4);this.qt=performance.now()+90;}}
+    if(far){this.turned=(this.turned||0)+far;if(this.turned>22){this.S.turn(this.turned*.012);this.turned=0;}this.redraw=true;sfx.rub(this.tool==='pad'||this.tool==='swab'?'cream':'lip',clamp(far*this.cam.z/16)*.9,.8+clamp(far/8)*.4);this.qt=performance.now()+90;}}
   shift(dx,dy){this.mode=null;const c=this.cam;c.x-=(this.mirror?-dx:dx)/c.z;c.y-=dy/c.z;if(!this.flat){const P=this.P;c.x=clamp(c.x,P.x,P.x+P.w);c.y=clamp(c.y,P.y,P.y+P.h);}else{c.x=clamp(c.x,0,this.uw);c.y=clamp(c.y,0,this.uh);}this.to={...c};this.redraw=true;}
   setLight(id){this.light=id;setLight(this.S,id);if(this.auto)setLight(this.auto,id);this.bare=null;this.redraw=true;}
   /** Auto Apply lives on its own surface, so it can never overwrite hand-made work. */

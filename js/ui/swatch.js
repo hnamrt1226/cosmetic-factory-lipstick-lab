@@ -11,7 +11,7 @@ export function marks(o,tgt,f){if(memo.has(f)&&memo.get(f).o===(o||tgt))return m
   else if(o&&!o.hidden){const q=live(o,f,o.applied?wearing(o.client,{f},40,24,'lips').measure(paintOf(o.recipe)):undefined),v=x=>x==null?null:Math.round(x*1000)/10;r={color:v(q.S.color),tex:v(q.S.texture),all:q.pct,mult:q.mult,hints:q.hints};}memo.set(f,{o:o||tgt,r});return r;}
 /** What may be shown of the wish: never more than the client gave away. */
 function wish(o,tgt){if(tgt){const l=hexToLin(tgt.hex);return{p:[plainPaint(l)],lin:l,hex:tgt.hex};}if(!o)return null;if(o.hidden)return{ask:L('Khách giữ bí mật','The client keeps it secret')};
-  const c=o.color,a=analyse(o.recipe),fx=o.effect?{sh:a.props.shimmer/100,mt:a.props.metal/100,gc:a.glitter,sz:a.size}:{};if(!c)return o.tex||o.effect?{p:[o.tex?bodyPaint(o.recipe):plainPaint(hexToLin('#C79A90'),fx)],note:L('Chỉ xem chất, màu tùy bạn','Texture only, any colour')}:null;
+  const c=o.color,a=analyse(o.recipe),fx=o.effect?{fx:a.fx.fx,tones:a.fx.tones,gc:a.fx.gc}:{};if(!c)return o.tex||o.effect?{p:[o.tex?bodyPaint(o.recipe):plainPaint(hexToLin('#C79A90'),fx)],note:L('Chỉ xem chất, màu tùy bạn','Texture only, any colour')}:null;
   if(c.show==='words')return{ask:L('Khách chỉ tả bằng lời','Described in words only')};if(c.hexes)return{p:c.hexes.map(x=>plainPaint(hexToLin(x))),note:L(c.name)};const lin=hexToLin(c.hex);return{p:[o.tex?bodyPaint(o.recipe,c.hex):plainPaint(lin,fx)],lin,hex:c.hex};}
 const LET=['A','B','C'];
 export function studio(o,tgt,io){const s=G.s,w=wish(o,tgt);let tab=o?.applied?'lips':'paper',split=false,div=.5,brush=null,style=o?.style||'full',skin=G.skinTone??1,act=s.samples.find(x=>x.k===G.actK)||s.samples.at(-1)||null,sv=null,rows=0,open=false,dead=false,stale=false,told=false;
@@ -24,7 +24,9 @@ export function studio(o,tgt,io){const s=G.s,w=wish(o,tgt);let tab=o?.applied?'l
   const lie=(a,b)=>b<100?{R:Math.min(geo(a,b),b*.3),y:b*.62}:{R:geo(a,b)};
   function drawA(){if(!w||!cvA.clientWidth)return;const[a,b]=size(cvA);if(w.ask){cvA.replaceChildren(h('div.sec',h('b','?'),h('span',w.ask)));return;}A=new Paper(a,b,dpr);const n=w.p.length;w.p.forEach((p,i)=>quickStroke(A,p,n>1?{y:b*(i+.5)/n,R:b/n*.4}:lie(a,b)));A.render();cvA.replaceChildren(A.cv,...(w.note?[h('small.zn',w.note)]:[]));}
   const paintSmp=x=>swipePaint(x.f,x.streaks);
-  function replay(){if(!cvB.clientWidth)return;const[a,b]=size(cvB);B=new Paper(a,b,dpr);for(const l of log){const p=paintSmp(l.smp);if(l.quick)quickStroke(B,p,lie(a,b));else{B.start(p,l.R,a*1.1,l.seed);for(const[x,y]of l.pts)B.to(x*a,y*b);B.dot();}}B.render();cvB.replaceChildren(B.cv);ask.hidden=!!log.length;}
+  /** Each stroke on the card keeps the mixture as it was when it was swiped. */
+  const seen=x=>({smp:x,p:paintSmp(x)});
+  function replay(){if(!cvB.clientWidth)return;const[a,b]=size(cvB);B=new Paper(a,b,dpr);for(const l of log){const p=l.p||(l.p=paintSmp(l.smp));if(l.quick)quickStroke(B,p,lie(a,b));else{B.start(p,l.R,a*1.1,l.seed);for(const[x,y]of l.pts)B.to(x*a,y*b);B.dot();}}B.render();cvB.replaceChildren(B.cv);ask.hidden=!!log.length;}
   function drawC(){if(zC.hidden||!zC.clientWidth)return;const[a,b]=size(zC),like=f=>o?.tex?{g:analyse(f).props.gloss/100}:{},P=(l,k)=>{const z=new Paper(a,b,dpr);quickStroke(z,plainPaint([...l],k),{R:Math.min(b*.38,a*.17)});return z.render();},l=P(w.lin,o?like(o.recipe):{}),r=act&&P(analyse(act.f).bulk,like(act.f)),line=h('i.div',{style:{left:div*100+'%'}});
     if(r)l.style.clipPath=`inset(0 ${100-div*100}% 0 0)`;zC.replaceChildren(...(r?[r]:[]),l,...(r?[line,h('span.zl',L('Khách muốn','Wanted')),h('span.zl.rt',L('Của bạn','Yours'))]:[h('p.zh',L('Quẹt một mẫu để ghép đôi','Swipe a sample to compare'))]));
     zC.onpointerdown=e=>{if(!r)return;try{zC.setPointerCapture(e.pointerId);}catch{}const mv=e=>{const q=zC.getBoundingClientRect();div=clamp((e.clientX-q.left)/q.width,.06,.94);l.style.clipPath=`inset(0 ${100-div*100}% 0 0)`;line.style.left=div*100+'%';};mv(e);zC.onpointermove=mv;zC.onpointerup=zC.onpointercancel=()=>{zC.onpointermove=null;};};}
@@ -34,10 +36,12 @@ export function studio(o,tgt,io){const s=G.s,w=wish(o,tgt);let tab=o?.applied?'l
   function skinRow(x){sv.setProduct({f:x.f,streaks:x.streaks});const S=sv.S,p=sv.paint;if(rows>2){S.clear();rows=0;}S.startStroke('finger');const y=112+rows++*62;let a=[120,y];for(let i=1;i<=14;i++){const b=[120+i*19,y+Math.sin(i*.4)*4];S.stroke(...a,...b,'finger',{size:1.7,press:.8,amount:2.2,hard:.6},{...p,app:{...p.app,creep:0}});a=b;}sv.redraw=true;}
   // ---- samples ----
   /** Freezes what the brush holds, or the heap in use when the brush is clean. */
-  function take(){const c=brush||io.cur();if(!c){toast(L('Trên đĩa chưa có son','The plate is empty'));return null;}const f=norm(c.f),st=c.streaks||null;let x=[...s.samples].reverse().find(z=>!differs(z.f,f)&&!z.streaks===!st);
+  function take(){const c=brush||io.cur();if(!c){toast(L('Trên đĩa chưa có son','The plate is empty'));return null;}const f=norm(c.f),st=c.streaks||null;let x=[...s.samples].reverse().find(z=>!differs(z.f,f));
+    // the same recipe may have been stirred since: the sample always takes over how even the plate is now
+    if(x&&!x.pin){x.f=f;x.g=c.g||x.g;x.streaks=st;delete x.cv;}else if(x&&!x.streaks!==!st)x=null;
     if(!x){x={f,streaks:st,pin:false,g:c.g||0};if(s.samples.length>2){const i=s.samples.findIndex(z=>!z.pin);if(i<0){toast(L('Cả 3 mẫu đều đã ghim, bỏ ghim một mẫu để lưu mẫu mới','All 3 samples are pinned; unpin one to keep new ones'));x.k='';}else s.samples.splice(i,1);}if(x.k===undefined){x.k=LET.find(k=>!s.samples.some(z=>z.k===k));s.samples.push(x);}}
     act=x;G.actK=x.k;stale=false;save();return x;}
-  function quick(x){x=x||take();if(!x)return;act=x;G.actK=x.k;if(tab==='skin'&&sv)skinRow(x);else{log.length=0;log.push({smp:x,quick:true});if(tab==='paper'&&!split)replay();}sfx.rub('cream',.5);setTimeout(()=>sfx.quiet(),220);buzz(6);all();}
+  function quick(x){x=x||take();if(!x)return;act=x;G.actK=x.k;if(tab==='skin'&&sv)skinRow(x);else{log.length=0;log.push({...seen(x),quick:true});if(tab==='paper'&&!split)replay();}sfx.rub('cream',.5);setTimeout(()=>sfx.quiet(),220);buzz(6);all();}
   function all(){if(split)drawC();if(tab==='lips')drawO();info();}
   function info(){const a=act&&analyse(act.f),m=act&&marks(o,tgt,act.f),row=(t,v,big)=>v==null?null:h('div.mrk',{cls:big?'big':''},h('span',t),h('b',Math.round(v)+'%'));
     cap.textContent=act?L('Của bạn','Yours')+(act.k?' ('+act.k+')':''):L('Của bạn','Yours');
@@ -57,7 +61,7 @@ export function studio(o,tgt,io){const s=G.s,w=wish(o,tgt);let tab=o?.applied?'l
   function wipe(){sfx.wipe();if(tab==='skin'&&sv){sv.clear();rows=0;}else{log.length=0;replay();}}
   // ---- free strokes ----
   const at=(x,y)=>{const r=cvB.getBoundingClientRect();return[(x-r.left)*B.w/r.width,(y-r.top)*B.h/r.height];},inside=(x,y)=>{const r=cvB.getBoundingClientRect();return!zB.hidden&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;};
-  function begin(x,y){if(!B)replay();const smp=take();if(!smp||!B)return false;if(log.length>30)log.splice(0,1);const p=at(x,y),R=clamp(B.h*.17,8,19);stroke={smp,R,seed:Math.random()*50,pts:[]};B.start(paintSmp(smp),R,B.w*1.1,stroke.seed);q=[p];ask.hidden=true;info();buzz(5);return true;}
+  function begin(x,y){if(!B)replay();const smp=take();if(!smp||!B)return false;if(log.length>30)log.splice(0,1);const p=at(x,y),R=clamp(B.h*.17,8,19);stroke={...seen(smp),R,seed:Math.random()*50,pts:[]};B.start(stroke.p,R,B.w*1.1,stroke.seed);q=[p];ask.hidden=true;info();buzz(5);return true;}
   const add=(x,y)=>q.push(at(x,y));
   function flush(){if(!stroke||!q.length)return;let l=stroke.pts.at(-1);for(const p of q){const z=[p[0]/B.w,p[1]/B.h];if(l&&Math.hypot((z[0]-l[0])*B.w,(z[1]-l[1])*B.h)<1.2)continue;l=z;stroke.pts.push(z);B.to(...p);}q=[];}
   function end(){if(!stroke)return;flush();B.dot();B.render();log.push(stroke);stroke=null;sfx.quiet();}

@@ -17,8 +17,8 @@ export const newPlate=()=>innerHeight>innerWidth*1.050?new Palette(288,384):new 
 export const plate=()=>G.pal||(G.pal=newPlate());
 export function resetPlate(){G.pal=newPlate();G.s.samples=[];G.paper=null;G.actK=null;G.s.current=null;G.face=G.savedFace=null;G.s.draft=null;savePlate();clearTimeout(ft);store.kv.del('face');}
 let pt;export function savePlate(now){clearTimeout(pt);const f=()=>{if(G.pal)store.kv.set('plate',G.pal.serialize());};if(now)f();else pt=setTimeout(f,900);}
-let ft;export function saveFace(S,client){clearTimeout(ft);ft=setTimeout(()=>{const d=S.serialize();store.kv.set('face',d&&{v:9,client:client.id,d});},700);}
-export async function boot(){G.s=fixClients(await store.load(ING));applySettings();await loadPack();await Promise.all([ensure(lastClient().id),ensure(CLIENTS[Math.floor(Math.random()*CLIENTS.length)].id)]);try{const p=await store.kv.get('plate');if(p?.m)G.pal=Palette.load(p);}catch{}try{G.savedFace=await store.kv.get('face');if(G.savedFace?.v!==9)G.savedFace=null;}catch{}}
+let ft;export function saveFace(S,client){clearTimeout(ft);ft=setTimeout(()=>{const d=S.serialize();store.kv.set('face',d&&{v:10,client:client.id,d});},700);}
+export async function boot(){G.s=fixClients(await store.load(ING));applySettings();await loadPack();await Promise.all([ensure(lastClient().id),ensure(CLIENTS[Math.floor(Math.random()*CLIENTS.length)].id)]);try{const p=await store.kv.get('plate');if(p?.m)G.pal=Palette.load(p);}catch{}try{G.savedFace=await store.kv.get('face');if(G.savedFace?.v!==10)G.savedFace=null;}catch{}}
 // ---- orders ----
 export function nextOrder(opts={}){const o=makeOrder(freshSeed(),G.s.hist,opts);G.s.hist.push(o.hist);G.s.hist=G.s.hist.slice(-60);return o;}
 export const isOrder=()=>!!G.s.order&&['career','mystery','mix'].includes(G.s.mode);
