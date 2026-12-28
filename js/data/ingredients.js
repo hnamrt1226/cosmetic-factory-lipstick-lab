@@ -73,13 +73,13 @@ G('g_gold','Nhũ vàng','Gold','#E3C070',[1,.78,.36],{shimmer:620,metal:140},.55
 G('g_pink','Nhũ hồng','Pink','#F0A9C2',[1,.55,.74],{shimmer:620,metal:100},.55),
 G('g_blue','Nhũ xanh','Blue','#9DB9EC',[.42,.68,1],{shimmer:620,metal:100},.55),
 G('g_purple','Nhũ tím','Purple','#BFA0E6',[.76,.5,1],{shimmer:620,metal:100},.55),
-G('g_pearl','Xà cừ','Mother-of-pearl','#F2E9E6',[1,.94,.9],{shimmer:180,metal:420},.12,{tv:'Ánh ngọc mềm',te:'Soft pearl glow'}),
-G('g_multi','Cực quang','Aurora','#D9C6EC',[1,1,1],{shimmer:700,metal:90},.6,{multi:true,tv:'Đổi màu theo góc sáng',te:'Shifts with light'}),
-G('g_metal','Gương','Mirror','#C9B8B4',[1,.88,.82],{shimmer:60,metal:900},.08,{tv:'Bề mặt như kim loại',te:'Metal-like surface'}),
-G('g_fine','Bụi sao','Stardust','#EFE3E6',[1,.97,.95],{shimmer:480,metal:220},.18,{tv:'Lấp lánh li ti',te:'Tiny sparkle'}),
-G('g_large','Vảy pha lê','Crystal flakes','#E6E0F0',[1,.98,1],{shimmer:760,metal:40},1,{tv:'Mảnh nhũ to, nổi bật',te:'Big bold flakes'})];
+G('g_pearl','Nhũ ngọc trai','Pearl mica','#F2E9E6',[1,.94,.9],{shimmer:180,metal:420},.12,{tv:'Bột mica phủ titan, ánh ngọc mềm, không thấy hạt',te:'Coated mica, soft glow without visible grains'}),
+G('g_multi','Nhũ đổi màu','Multichrome','#D9C6EC',[1,1,1],{shimmer:700,metal:90},.6,{multi:true,tv:'Đổi màu theo góc nhìn: hồng, tím, xanh',te:'Shifts with the angle: pink, violet, aqua'}),
+G('g_metal','Nhũ kim loại','Metallic','#C9B8B4',[1,.88,.82],{shimmer:60,metal:900},.08,{tv:'Sắc tố kim loại, phản chiếu như bề mặt kim loại',te:'Metallic pigment that reflects like polished metal'}),
+G('g_fine','Nhũ mịn','Fine shimmer','#EFE3E6',[1,.97,.95],{shimmer:480,metal:220},.18,{tv:'Hạt shimmer siêu mịn, lấp lánh nhẹ',te:'Micro-fine shimmer, a delicate sparkle'}),
+G('g_large','Nhũ vảy','Glitter flakes','#E6E0F0',[1,.98,1],{shimmer:760,metal:40},1,{tv:'Mảnh glitter to, bắt sáng từng điểm',te:'Large glitter flakes that catch the light one by one'})];
 /** Effects tray: pick a kind, then its colour. Silver is the plain id, other colours are `kind_colour`. */
-export const FX=[['g_fine',['Bụi sao','Stardust']],['g_large',['Vảy pha lê','Crystal flakes']],['g_pearl',['Xà cừ','Mother-of-pearl']],['g_metal',['Gương','Mirror']],['g_multi',['Cực quang','Aurora']]];
+export const FX=[['g_fine',['Nhũ mịn','Fine shimmer']],['g_large',['Nhũ vảy','Glitter flakes']],['g_pearl',['Nhũ ngọc trai','Pearl mica']],['g_metal',['Nhũ kim loại','Metallic']],['g_multi',['Nhũ đổi màu','Multichrome']]];
 export const FXCOL=[['',['Bạc','Silver'],'#E4E4EC'],['gold',['Vàng','Gold'],'#E3C070',[1,.78,.36]],['pink',['Hồng','Pink'],'#F0A9C2',[1,.55,.74]],['blue',['Xanh','Blue'],'#9DB9EC',[.42,.68,1]],['purple',['Tím','Purple'],'#BFA0E6',[.76,.5,1]],['copper',['Đồng','Copper'],'#D99B7C',[1,.6,.42]]];
 const TINTED=FX.slice(0,4).flatMap(([id,n])=>{const b=GLITTERS.find(g=>g.id===id);return FXCOL.slice(1).map(([c,cn,hex,rgb])=>({...b,id:id+'_'+c,vi:n[0]+' '+cn[0].toLowerCase(),en:cn[1]+' '+n[1].toLowerCase(),hex,rgb}));});
 /** Everything the effects tray can give. */
