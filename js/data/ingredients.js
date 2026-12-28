@@ -34,8 +34,8 @@ const Q=(id,vi,en,hex,s,tvi,ten)=>({...P(id,vi,en,hex,s,tvi,ten),paste:true,load
  *  s = tinting strength of a gram. White and yellow cover, the dark ones are held back so that a gram steers a normal mix without ruining it; magenta, blue and cyan are strong enough to stay clean when they meet. */
 export const PURE=[
 Q('c_white','Trắng','White','#FFFFFF',15,'Làm sáng và đục màu','Lightens, more opaque'),
-Q('c_black','Đen','Black','#121212',.15,'Làm tối và trầm màu','Darkens and mutes'),
-Q('c_red','Đỏ','Red','#E00A26',2.2,'Đỏ tươi thuần','Bright pure red'),
+{...Q('c_black','Đen','Black','#121212',.15,'Làm tối và trầm màu','Darkens and mutes'),dark:2}, // absorbs twice as much as its look says, so one tap really deepens a mix
+Q('c_red','Đỏ','Red','#CC0820',2.2,'Đỏ tươi thuần','Bright pure red'),
 Q('c_yellow','Vàng','Yellow','#FFDB00',13,'Kéo về cam hoặc xanh lá','Leads to orange or green'),
 Q('c_blue','Xanh dương','Blue','#2541D9',1.6,'Làm lạnh, kéo về tím','Cools, leads to purple'),
 Q('c_magenta','Magenta','Magenta','#E50083',2.7,'Hồng tím lạnh','Cool pink-purple'),

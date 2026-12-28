@@ -1,6 +1,6 @@
 // Shared game state, navigation and small rendering helpers.
 import*as store from'../store/save.js';import{EDGE}from'../render/surface.js';import{ING,BASES,gramOf,gramsIn}from'../data/ingredients.js';import{Palette}from'../sim/palette.js';import{lang,L,h,toast}from'./dom.js';import{audio}from'../audio/sfx.js';
-import{makeOrder,freshSeed,replay}from'../core/orders.js';import{analyse,total,mixName,baseShare,validate,formsFor}from'../core/formula.js';import{FORM}from'../data/products.js';import{STARTERS}from'../data/starters.js';import{smear}from'../render/limb.js';import{texture}from'../core/textures.js';import{RULES}from'../core/scoring.js';import{hexToRgb,rgbToHsl,hexToLab,deltaE}from'../core/color.js';import{CLIENTS,CLIENT}from'../data/clients.js';import{ensure,ready,loadPack}from'../render/photo.js';
+import{makeOrder,freshSeed,replay}from'../core/orders.js';import{analyse,total,mixName,baseShare,validate,formsFor}from'../core/formula.js';import{FORM}from'../data/products.js';import{STARTERS}from'../data/starters.js';import{smear}from'../render/limb.js';import{texture}from'../core/textures.js';import{RULES,shown}from'../core/scoring.js';import{hexToRgb,rgbToHsl,hexToLab,deltaE}from'../core/color.js';import{CLIENTS,CLIENT}from'../data/clients.js';import{ensure,ready,loadPack}from'../render/photo.js';
 export const G={s:store.fresh(),pal:null,face:null};
 export const save=now=>store.persist(G.s,now);
 export function applySettings(){lang.v=G.s.lang;audio.on=G.s.sound;audio.haptic=G.s.haptic;RULES.expert=G.s.expert;document.documentElement.lang=G.s.lang;Object.assign(EDGE,G.s.edge);}
@@ -29,9 +29,11 @@ export function fixClients(s){const f=c=>c&&(CLIENT[c.id]||CLIENTS[[...String(c.
   // an order taken when a tap weighed something else: its recipe still holds, its list of taps does not
   const o=s.order;if(o?.steps){const p=replay(o.steps),q=o.recipe.parts;if([...new Set([...Object.keys(p),...Object.keys(q)])].some(k=>Math.abs((p[k]||0)-(q[k]||0))>1e-6))delete o.steps;}
   // a tray colour was retuned since: the sample follows its recipe, so it can still be matched exactly
-  if(o?.color?.lab&&o.recipe&&o.color.show!=='thing'){const a=analyse(o.recipe);if(deltaE(a.bulkLab,o.color.lab)>(o.color.rnd?2:.5)){const was=o.color.hex;o.color.hex=a.bulkHex;o.color.lab=a.bulkLab;for(const k in o.say)o.say[k]=o.say[k].replaceAll(was,a.bulkHex);}}return s;}
+  if(o?.color?.lab&&o.recipe&&o.color.show!=='thing'){const a=analyse(o.recipe);if(deltaE(a.bulkLab,o.color.lab)>.3){const was=o.color.hex;o.color.hex=a.bulkHex;o.color.lab=a.bulkLab;for(const k in o.say)o.say[k]=o.say[k].replaceAll(was,a.bulkHex);}}return s;}
 // ---- wording ----
 export const pct=v=>(Math.round(v*1000)/10).toString().replace('.',lang.v==='vi'?',':'.')+'%';
+/** Marks as text: never rounded up. */
+export const mark=v=>String(shown(v)).replace('.',L(',','.'))+'%';
 export const texName=f=>{const t=texture(f);return t?L(t.vi,t.en):L('Chưa có chất son','No base yet');};
 /** Weight as the player counts it, in grams. */
 export const grams=(id,m)=>showG(m/gramOf(id));

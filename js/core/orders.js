@@ -4,10 +4,17 @@ import{CLIENTS}from'../data/clients.js';
 import{CORE,PURE,PIGMENTS,EFFECTS,ING,gramOf,doseOf,gramsIn}from'../data/ingredients.js';
 import{SHADES,ODD,LINES,LINES_T,TEX}from'../data/words.js';
 import{analyse,validate,formsFor,newFormula,total,pour}from'./formula.js';
-import{rng,hexToLab,labToLin,linToHex,deltaE}from'./color.js';
+import{rng,hexToLab,labToLin,linToHex,deltaE,clamp}from'./color.js';
 for(const n of[...SHADES,...ODD])n.lab=hexToLab(n.hex);
-/** Where many shades crowd together (reds, roses, browns) each comes up less often, so orders spread over the whole range of colours. Reds keep a place of their own: this is lipstick. */
-for(const S of[SHADES,ODD])for(const n of S)n.p=(n.vi.startsWith('đỏ')?2.6:1)*(n.w||1)/Math.pow(S.reduce((t,q)=>t+(q.w||1)*Math.exp(-((deltaE(q.lab,n.lab)/20)**2)),0),.45);
+/** How often each colour family is asked for, in percent: of the everyday shades, and of the unusual ones. */
+export const FAMILY={hồng:24,đỏ:22,nâu:16,cam:15,tím:11,nude:9,vàng:3},ODDS={green:13,teal:9,blue:12,tím:14,vàng:12,cam:10,mono:13,nâu:7,đỏ:6,hồng:12};
+for(const n of SHADES){const w=n.vi.split(' ')[0];n.fam=w==='dâu'||w==='mận'?'tím':w;}
+for(const n of ODD){const w=n.vi.split(' ')[0],h=(Math.atan2(n.lab[2],n.lab[1])*180/Math.PI+360)%360;n.fam=w==='xanh'?h<168?'green':h<238?'teal':'blue':['đen','xám','trắng'].includes(w)?'mono':w;}
+const FAM={};for(const n of[...SHADES,...ODD])FAM[n.en]=n.fam;
+/** Within a family, shades that crowd together come up less often each. */
+for(const S of[SHADES,ODD])for(const n of S)n.p=(n.w||1)/Math.pow(S.reduce((t,q)=>q.fam===n.fam?t+(q.w||1)*Math.exp(-((deltaE(q.lab,n.lab)/20)**2)):t,0),.45);
+/** Family weights for the next order. One that fell behind its share lately catches up, so the shares hold although neighbours have to differ. */
+function families(hist,odd){const Q=odd?ODDS:FAMILY,sum=Object.values(Q).reduce((a,b)=>a+b),past=hist.filter(h=>(h.type==='odd')===odd&&FAM[h.shade]),out={};for(const k in Q){const q=Q[k]/sum;out[k]=q*Math.exp(clamp((q*past.length-past.filter(h=>FAM[h.shade]===k).length)*1.1,-4,4));}return out;}
 /** How different an order has to look from the ones before it: a lot from the last three, clearly from the last eight. */
 export const APART=[[3,24],[8,12]];
 const clash=(lab,past,k=1)=>APART.some(([n,d])=>past.slice(-n).some(h=>h.lab&&deltaE(h.lab,lab)<d*k));
@@ -38,7 +45,7 @@ const PIG=PURE.map(p=>p.id);
 export function draw(r,s,wide=1){for(let k=0;;k++){const q=k>60?0:wide,[L,a,b]=s.lab,C=Math.hypot(a,b),u=()=>(r()*2-1)*q,l=L+u()*5,c=Math.max(0,C*(1+u()*.14)+u()*2),h=Math.atan2(b,a)+u()*7*Math.PI/180,want=[l,c*Math.cos(h),c*Math.sin(h)],hex=linToHex(labToLin(want)),lab=hexToLab(hex);if(q&&deltaE(lab,want)>.8)continue;return{hex,lab};}}
 /** Bench moves that end at a wanted colour. Amounts are counted in eighths of a tap; anything counted that way can be reached with whole taps and halvings.
  *  Coarse amounts are tried first, so most colours need few moves. Returns {f, steps, e}: the mix, the moves, and how far it still is from the wanted colour. */
-function cook(r,lab,base,near=1.2){const K=[...base.filter((b,i)=>base.indexOf(b)===i),...PIG],B=K.length-PIG.length,at=n=>{const parts={};K.forEach((k,i)=>{if(n[i])parts[k]=(parts[k]||0)+n[i]/8*gramOf(k)*doseOf(k);});return{form:'liquid',parts};},err=n=>deltaE(analyse(at(n)).bulkLab,lab);let best=null;
+export function cook(r,lab,base,near=1.2){const K=[...base.filter((b,i)=>base.indexOf(b)===i),...PIG],B=K.length-PIG.length,at=n=>{const parts={};K.forEach((k,i)=>{if(n[i])parts[k]=(parts[k]||0)+n[i]/8*gramOf(k)*doseOf(k);});return{form:'liquid',parts};},err=n=>deltaE(analyse(at(n)).bulkLab,lab);let best=null;
   for(let go=0;go<3&&(!best||best.e>near);go++){let n=K.map((_,i)=>i<B?8:0);n[B+Math.floor(r()*PIG.length)]=8;let e=err(n);
     for(const u of[8,4,2,1]){for(let k=0;k<16&&e>near;k++){let b=null;const tint=n.slice(B).reduce((a,c)=>a+c,0),see=q=>{const z=err(q);if(z<e-.03&&(!b||z<b[1]))b=[q,z];};
         for(let i=B;i<K.length;i++)for(const d of[u,-u]){if(d>0?tint>=64:n[i]<u||tint<=u)continue;const q=[...n];q[i]+=d;see(q);}
@@ -49,17 +56,23 @@ function cook(r,lab,base,near=1.2){const K=[...base.filter((b,i)=>base.indexOf(b
   let n=best.n,low=3;while(low&&n.every(v=>v%(1<<(4-low))===0))low--;const steps=[];for(let bit=low;bit>=0;bit--){const w=1<<(3-bit);K.forEach((k,i)=>{const c=bit?n[i]/w&1:n[i]>>3;for(let j=0;j<c;j++)steps.push(['add',k]);});if(bit&&steps.length)steps.push(['half']);}
   return{f:at(n),steps,e:best.e};}
 const cap=s=>s[0].toUpperCase()+s.slice(1);
-export function makeOrder(seed,hist=[],opts={}){const r=rng(seed),recent=hist.slice(-30),type=opts.type||wpick(r,Object.entries(CLASS)),odd=type==='odd',glow=type!=='custom'&&r()<SPARKLE/100;let best=null;
+export function makeOrder(seed,hist=[],opts={}){const r=rng(seed),recent=hist.slice(-30),type=opts.type||wpick(r,Object.entries(CLASS)),odd=type==='odd',near3=odd?.9:1,share=families(hist.slice(-60),odd),glow=type!=='custom'&&r()<SPARKLE/100;let best=null;
   const fresh=(k,v,n)=>!recent.slice(-n).some(h=>h[k]===v);
-  for(let tries=0;tries<60;tries++){const list=odd?ODD:SHADES,free=list.filter(s=>fresh('shade',s.en,odd?20:14)),shade=wpick(r,(free.length?free:list).map(s=>[s,s.p*shy(s.lab,recent)+1e-6]));
+  for(let tries=0;tries<60;tries++){const list=odd?ODD:SHADES,free=list.filter(s=>fresh('shade',s.en,odd?20:14)),fam=wpick(r,Object.entries(share)),kin=a=>a.filter(s=>s.fam===fam),pool=kin(free).length?kin(free):kin(list),ent=pool.map(s=>[s,s.p*shy(s.lab,recent)+1e-6]);
+    // looking for a colour unlike the last ones costs next to nothing before a recipe is worked out, so look around within the family first
+    let shade,want;for(let k=0;k<12;k++){shade=wpick(r,ent);want=draw(r,shade,odd?.8:1);if(!clash(want.lab,recent,near3*1.06))break;}
     // texture: only some people care, and they name it
     const tex=type==='both'?wpick(r,TEX.map(t=>[t,fresh('tex',t[1],3)?t[3]:.3])):null,base=tex?tex[2]:[pick(r,CORE)];
-    let want=draw(r,shade,odd?.8:1);if(type!=='custom'&&tries<44&&clash(want.lab,recent))continue;const made=cook(r,want.lab,base);let{f,steps}=made,given=null;if(made.e>1.5)continue;
+    if(type!=='custom'&&tries<44&&clash(want.lab,recent,near3))continue;const made=cook(r,want.lab,base);let{f,steps}=made,given=null;
+    // very deep or neon shades cannot be hit exactly: the nearest mix still wears the name, and its own colour becomes the wish
+    if(made.e>4.7)continue;
     const glit=glow||!!(odd&&shade.glit);if(glit){const id=pick(r,EFFECTS).id;for(let i=0;i<2;i++)steps.push(['add',id]);f=newFormula('liquid',replay(steps));}
     if(type==='custom'){const more=()=>cook(r,draw(r,wpick(r,SHADES.map(s=>[s,s.w]))).lab,[pick(r,CORE)]).f,other=more(),third=more(),all=[f,other,third].map(q=>({...q,form:formsFor(q)[0]||'liquid'}));f=newFormula('liquid');for(const q of all.slice(0,2))pour(f,q,(1+Math.floor(r()*3))*total(q)/gramsIn(q.parts));steps=null;
       given=all.map((q,i)=>({id:'given'+i,given:true,f:q})).sort(()=>r()-.5);given.forEach((g,i)=>g.name='#'+(i+1));}
     const fit=formsFor(f);if(!fit.length)continue;f.form=fit.includes('liquid')?'liquid':fit[0];
-    const a=analyse(f),p=a.props;if(!steps||glit)want={hex:a.bulkHex,lab:a.bulkLab};const lab=want.lab,near=odd?shade:SHADES.reduce((q,s)=>deltaE(s.lab,lab)<deltaE(q.lab,lab)?s:q);if(tries<54&&clash(lab,recent,tries<44?1:.7))continue;
+    const a=analyse(f),p=a.props;
+    // the wish is the colour the sample recipe really gives, so a full match is always within reach
+    want={hex:a.bulkHex,lab:a.bulkLab};const lab=want.lab,near=odd?shade:SHADES.reduce((q,s)=>deltaE(s.lab,lab)<deltaE(q.lab,lab)?s:q);if(tries<54&&clash(lab,recent,(tries<44?1:.7)*near3))continue;
     const o={id:'O'+seed.toString(36),seed,type,cls:odd?'odd':type==='both'?'both':type==='custom'?'custom':'color',form:null,recipe:f,...(steps?{steps}:{}),conds:[],style:'full',color:{hex:want.hex,lab,free:0,rnd:1,show:'hex',name:[near.vi,near.en]}};
     if(tex)o.tex={keys:['gloss','visc'],free:13,props:{gloss:Math.round(p.gloss*10)/10,visc:Math.round(p.visc*10)/10}};
     if(glit){const g=EFFECTS.find(g=>f.parts[g.id]);o.effect={shimmer:Math.round(p.shimmer),metal:Math.round(p.metal),rgb:a.glitter,free:16,name:[g.vi.toLowerCase(),g.en.toLowerCase()]};}

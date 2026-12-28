@@ -29,6 +29,8 @@ export function analyse(f){
   const r=fracs(f),key=Object.keys(r).sort().map(k=>k+r[k].toFixed(7)).join('|')+JSON.stringify(f.override||0);
   if(memo.has(key))return memo.get(key);
   const ids=Object.keys(r).sort(),m=mix(ids.map(id=>{const i=ING[id],o=optics(i.hex,i.s,i.dark??1);return{K:o.K,s:o.s,f:r[id]};}));
+  // flakes lie in the film as things of their own (drawn and scored apart), so the colour is worked out from everything else
+  const body=ids.filter(id=>ING[id].kind!=='glitter'),bw=body.reduce((t,id)=>t+r[id],0),mc=body.length&&body.length<ids.length?mix(body.map(id=>{const i=ING[id],o=optics(i.hex,i.s,i.dark??1);return{K:o.K,s:o.s,f:r[id]/bw};})):m;
   const share=baseShare(f),w=Object.fromEntries(share),p={gloss:0,visc:0,soft:0,blur:0,stain:0,spread:0,milk:0,firm:0},look={elastic:0,foam:0,grain:0,creep:0};let coat=0;
   for(const[id,v]of share){const b=ING[id];for(const k in p)p[k]+=b.p[k]*v;for(const k in look)look[k]+=b.look[k]*v;coat+=b.coat*v;}
   for(const[a,b,fx]of PAIRS)if(w[a]&&w[b]){const q=4*w[a]*w[b];for(const k in fx)if(k in p)p[k]+=fx[k]*q;else look[k]+=fx[k]*q;}
@@ -46,7 +48,7 @@ export function analyse(f){
   const W=filmLin(m,coat,[.8,.8,.8]),K=filmLin(m,coat,[.03,.03,.03]),raw=clamp(100*(1-(Y(W)-Y(K))/.77),0,100);
   p.coverage=raw;Object.assign(p,f.override||{});
   // The reference colour: worked out here once, bases included, and used by every screen. Nothing downstream adds base, white or tint again.
-  const bulk=filmLin(m,BULK,[.86,.84,.84]),bands=toBands(bulk,coatCover(p.coverage));
+  const bulk=filmLin(mc,BULK,[.86,.84,.84]),bands=toBands(bulk,coatCover(p.coverage));
   const o={props:p,look,fx:fxOf(r,dull),coat,m,bulk,bulkHex:linToHex(bulk),bulkLab:linToLab(bulk),bands,pig,share,
     glitter:gw?gl.map(v=>v/gw):[1,1,1],size:gw?size/gw:.4,multi:gw?multi/gw:0,app:profile(p,look)};
   if(memo.size>600)memo.clear();memo.set(key,o);return o;}

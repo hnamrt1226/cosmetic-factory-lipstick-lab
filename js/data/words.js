@@ -52,6 +52,8 @@ tím nho|grape purple|5A2E7A|3
 tím than|ink plum|43204A|2
 cam vàng|golden orange|F2A03C|3
 vàng mơ|apricot|F5C284|2
+vàng kem|creamy yellow|F2D8A0|2
+vàng đồng|bronze gold|BC8C3E|2
 nâu cà phê|coffee brown|3E241E|3
 đỏ lựu|pomegranate red|9E1030|3
 đỏ nhung|velvet red|8E1B2A|3
@@ -173,6 +175,38 @@ xám ánh trăng|moonlight grey|C3C6D2|Mặt trăng xin nghỉ một đêm, mìn
 hồng kẹo cao su|bubblegum pink|FF6FB5|Mình thổi bong bóng to quá, nó nổ dính đầy môi rồi.|I blew a huge bubble and it popped all over my lips.
 hồng tôm luộc|boiled shrimp pink|F79A82|Đầu bếp nhìn mình lạ lắm. Mình phải trà trộn vào đĩa tôm.|The chef is eyeing me. I must blend in with the shrimp.
 hồng bút dạ quang|highlighter pink|F8479B|Sếp hay quên mình có mặt trong phòng họp. Tô nổi mình lên.|My boss forgets I am in the room. Highlight me.
+đỏ mũi tuần lộc|reindeer nose red|DC2434|Giáng sinh này mình kéo xe thay tuần lộc. Sương mù dày lắm.|I am pulling the sleigh this Christmas and the fog is thick.
+đỏ sao Hỏa|Mars red|A8452C|Mình đặt chỗ lên sao Hỏa rồi. Giờ chỉ thiếu cái môi cho hợp đất.|My seat to Mars is booked. My lips should match the soil.
+đỏ củ dền|beetroot red|7A1638|Mình uống nước ép củ dền thay cà phê. Môi mình đổi phe trước.|I swapped coffee for beetroot juice. My lips switched sides first.
+đỏ mực đóng dấu|rubber stamp red|C8203C|Mình làm ở phòng công chứng. Hôn cái nào là có hiệu lực cái đó.|I work at the notary. Every kiss is legally binding.
+cam lòng đỏ trứng|runny yolk orange|F59A1C|Mình là quả trứng lòng đào, chạm nhẹ thôi kẻo vỡ.|I am a soft-boiled egg. Handle me gently.
+cam lông hổ|tiger orange|E07A22|Mình tuổi Dần. Hôm nay mình muốn gầm bằng môi.|I was born in the year of the tiger. Today my lips do the roaring.
+cam robot rỉ sét|rusty robot orange|B5541E|Mình là robot đời cũ, mắc mưa một lần là thành ra vầy.|I am an old robot. I got caught in the rain once.
+cam lửa trại|campfire orange|E9601F|Cả nhóm quên mang củi. Mình ngồi giữa cho mọi người đỡ lạnh.|We forgot the firewood, so I will sit in the middle and glow.
+vàng khoai tây chiên|french fry yellow|F2CE73|Mình đang ăn kiêng. Tô màu này để đỡ nhớ.|I am on a diet. This colour helps me cope.
+vàng sa mạc|desert sand|DCB878|Lạc đà của mình đi lạc. Mình phải hòa vào cát mà rình.|My camel ran off. I need to blend into the sand and wait.
+vàng hươu cao cổ|giraffe yellow|D0A040|Nhìn từ trên cao xuống, ai cũng chỉ thấy môi mình thôi.|Seen from up there, all anyone notices is my lips.
+vàng đèn giao thông|traffic light yellow|F5C518|Mình muốn ai gặp mình cũng phải chậm lại.|I want everyone to slow down when they see me.
+nâu bìa các-tông|cardboard brown|B08A62|Mèo nhà mình chỉ mê thùng giấy. Mình quyết làm cái thùng.|My cat only loves boxes. So I will be the box.
+nâu bánh mì cháy|burnt toast brown|4A2E1E|Sáng nào mình cũng nướng cháy bánh. Thôi coi như phong cách.|I burn my toast every morning. Let us call it a style.
+nâu con lười|sloth brown|8C7258|Cho mình màu của con lười. Cứ từ từ, mình không vội.|The colour of a sloth, please. Take your time, I certainly will.
+hồng heo con|piglet pink|F4B0B4|Heo đất của mình mới bị đập. Mình tô để tưởng nhớ.|I just broke my piggy bank. This is in its memory.
+hồng bộ não|brain pink|DE9C9C|Mai mình thi rồi. Cho mình thêm một bộ não ở ngoài.|My exam is tomorrow. I need a spare brain on the outside.
+hồng kỳ giông|axolotl pink|F7B7C6|Mình là kỳ giông, lúc nào cũng cười. Môi phải xứng với nụ cười.|I am an axolotl. I always smile, so the lips must deserve it.
+hồng đèn karaoke|karaoke light pink|DE2A96|Mình hát dở lắm. Cho khán giả nhìn môi mà quên tai.|I sing badly. Give the crowd something to look at instead.
+tím bắp nếp than|purple corn|3E2350|Bà bán bắp bảo mình có duyên với bắp. Mình tin.|The corn lady says corn and I are meant to be. I believe her.
+tím hành tinh lạ|alien sunset purple|A04FB0|Hoàng hôn ở quê mình màu này. Mình nhớ nhà, cách đây ba thiên hà.|Sunsets back home look like this. Home is three galaxies away.
+tím giấc mơ|daydream purple|C7B0EA|Mình đang ngủ mơ. Pha nhanh giúp mình trước khi báo thức reo.|I am dreaming right now. Please hurry before my alarm rings.
+tím mực cổ thư|spell ink purple|6A3FA0|Mình chép bùa mà quẹt nhầm tay lên miệng, thấy cũng hợp.|I was copying a spell and smudged the ink on my mouth. It suits me.
+đen lông quạ|raven black|23222E|Bầy quạ bầu mình làm trưởng nhóm. Mai mình phát biểu.|The ravens elected me leader. My speech is tomorrow.
+đen mè xay|black sesame|3A3634|Mình vừa ăn chè mè đen, cười một cái là lộ hết.|I just had black sesame soup and my smile gives it away.
+xám chuột máy tính|computer mouse grey|5F6368|Con mèo cứ rượt theo tay mình cả ngày. Giờ mình là chuột luôn.|My cat chases my hand all day. Fine, I am the mouse now.
+xám cục bụi|dust bunny grey|B3ACA8|Mình sống dưới gầm giường, lâu lâu mới có dịp ra ngoài.|I live under the bed and rarely get to go out.
+trắng gấu Bắc Cực|polar bear white|E9DFCB|Mình đang trốn trong tuyết, lộ mỗi cái môi.|I am hiding in the snow and only my lips stand out.
+trắng bánh bao|steamed bun white|E6D5BF|Mình mới ra lò, còn nóng, đừng bóp má mình nha.|I am fresh from the steamer. Please do not squeeze my cheeks.
+xanh người ngoài hành tinh|alien green|7CCB4E|Mình đến trong hòa bình. Cho mình son trước, nói chuyện sau.|I come in peace. Lipstick first, talks later.
+xanh khủng long|dinosaur green|4F7A3A|Mình hụt mất vụ thiên thạch vì ngủ quên.|I slept through the whole asteroid thing.
+xanh đáy biển|deep sea blue|174A6B|Mình lặn tìm chìa khóa nhà rơi xuống biển, còn lặn lâu lắm.|I dropped my house keys in the ocean. This will take a while.
 tím thiên hà|galaxy purple|46327C|Mình mới đi sao Hỏa về, chưa quen trọng lực. Cho mình ít sao nhé.|Just back from Mars, still dizzy. Add some stars, please.|1
 xanh tiên cá lấp lánh|glittering mermaid blue|3C8FB8|Vảy của mình rụng đúng chỗ môi. Cần vá gấp, nhớ lấp lánh.|I lost some scales right on my lips. Patch me up, with sparkle.|1
 hồng kỳ lân|unicorn pink|EFA6D0|Con kỳ lân của mình đi đăng kiểm, hôm nay mình đi thay nó. Phải lấp lánh.|My unicorn is being serviced, so I am standing in. It must sparkle.|1

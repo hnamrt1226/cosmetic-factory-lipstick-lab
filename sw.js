@@ -1,5 +1,5 @@
 // Offline support: fresh files when online, the last good copy when not.
-const V='lipstick-lab-25',FILES=[
+const V='lipstick-lab-26',FILES=[
 'index.html',
 'manifest.webmanifest',
 'assets/icon-192.png',

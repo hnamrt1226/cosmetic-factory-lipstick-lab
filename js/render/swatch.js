@@ -10,9 +10,11 @@ export function swipePaint(f,streaks){const a=analyse(f),p=a.props,l=a.look,k=x=
     thick:lerp(lerp(2.5,2.9,jel),.95,wet),soft:clamp(.10+.42*k('blur')*(1-g)+.25*k('milk')+.35*wet,.08,.6),ridge:clamp((v-.2)*1.5)*(1-k('blur')*.8)*(1-jel)*clamp(g*3.2)*.62,
     dome:clamp(g*1.35-.36+jel*.45)*(1-wet),grain:clamp((1-g*2.2)*.9)*(1-wet),dry:clamp(1.02-g*1.15-jel*.4)*(1-wet*.6),streaks:streaks?.length===2?streaks.map(s=>swipePaint(s)):null};}
 /** The same body for every colour: used when two colours are compared side by side, or when only a colour was asked for. */
-export function plainPaint(lin,like){return{K:lin.map(v=>16*ksOf(clamp(v,.003,.985))),S:16,g:.40,v:.6,wet:0,jel:0,fx:null,gc:[1,1,1],thick:2.4,soft:.16,ridge:.3,dome:.12,grain:.12,dry:.5,streaks:null,...like};}
+export function plainPaint(lin,like){return{K:lin.map(v=>16*ksOf(clamp(v,.0012,.985))),S:16,g:.40,v:.6,wet:0,jel:0,fx:null,gc:[1,1,1],thick:2.4,soft:.16,ridge:.3,dome:.12,grain:.12,dry:.5,streaks:null,...like};}
 /** Texture only: the wanted body in a neutral shade that is clearly just an example. */
-export function bodyPaint(f,hex='#C79A90'){const p=swipePaint(f),s=p.S;p.K=hexToLin(hex).map(v=>ksOf(v)*s);return p;}
+export function bodyPaint(f,lin=hexToLin('#C79A90')){const p=swipePaint(f),s=p.S;p.K=lin.map(v=>ksOf(clamp(v,.0012,.985))*s);return p;}
+/** The colour of a full swipe before any light falls on it: film over paper at the standard thickness. */
+export const flatLin=p=>p.K.map((k,c)=>over(k*p.thick,p.S*p.thick,PAPER[c]));
 // planes: K rgb, hiding, two spare, mass, then mass-weighted gloss, relief, five effect strengths, effect rgb
 const N=17,MASS=6,GL=7,RE=8,FX=9,GC=14;
 /** The fibres of the card, worked out once per size. */
